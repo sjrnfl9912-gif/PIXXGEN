@@ -113,9 +113,19 @@ function renderSelBar() {
   if (chips) chips.innerHTML = [['', '전체'], ['no', '미이관'], ['yes', '이관 완료']].map(([k, l]) => `<button class="chip ${P.fMv === k ? 'on' : ''}" data-fmv="${k}">${l} ${n(k)}</button>`).join('');
   const bar = $('pcbSelBar'); if (!bar) return;
   const c = P.sel.size;
-  bar.innerHTML = c ? `<b>선택 ${c}건</b><button class="btn btn-pr" data-print>🖨 딱지 인쇄</button><button class="btn pcb-mvbtn" data-move="1">📦 수리대기 창고 이관 완료</button>
+  bar.innerHTML = c ? `<b>선택 ${c}건</b><button class="btn btn-pr" data-print>🖨 딱지 인쇄</button><button class="btn" data-memo title="자재불출 창고이동 적요 칸에 붙여넣으면 줄마다 한 건씩 들어갑니다">📋 ERP 적요 복사</button><button class="btn pcb-mvbtn" data-move="1">📦 수리대기 창고 이관 완료</button>
     <button class="btn" data-move="0">이관 취소</button><button class="btn pcb-clr" data-selclear>선택 해제</button>`
     : '<span class="pcb-muted">왼쪽 체크로 골라서 딱지 인쇄 · 창고 이관 처리</span>';
+}
+
+// ERP 창고이동 적요 — 한 건 한 줄 「라벨 불량 (메모)」, 라벨 순. 자재불출 이동 화면 적요 칸에 붙이면 줄 수만큼 품목 줄이 생김
+function copyErpMemo() {
+  const lines = P.rows.filter(r => P.sel.has(r.id)).sort((a, b) => (a.label < b.label ? -1 : 1))
+    .map(r => [r.label, r.incomplete ? '불량 내용 미입력' : (r.symptoms || []).join(', '), r.note ? `(${r.note.replace(/\s+/g, ' ').trim()})` : ''].filter(Boolean).join(' '));
+  const txt = lines.join('\n');
+  const done = () => toast(`적요 ${lines.length}줄 복사됨 — 이동 화면 적요 칸에 Ctrl+V`, 'ok');
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(done).catch(() => toast('복사 실패 — 브라우저 클립보드 권한 확인', 'er'));
+  else toast('이 브라우저는 클립보드 복사를 지원하지 않아요', 'er');
 }
 
 // 선택 건 이관 완료(오늘 날짜) / 취소
@@ -487,6 +497,7 @@ export async function initPCB() {
     if (d.fmv !== undefined) { P.fMv = d.fmv; return renderFeed(); }
     if (d.print !== undefined) { const rs = P.rows.filter(r => P.sel.has(r.id)); return rs.length && printLabels(rs); }
     if (d.move !== undefined) return setMoved(d.move === '1');
+    if (d.memo !== undefined) return copyErpMemo();
     if (d.selclear !== undefined) { P.sel.clear(); return renderFeed(); }
     if (d.sub) { P.sub = d.sub; P.draft = null; return renderPCB(); }
     if (d.fcat !== undefined) { P.fCat = d.fcat; return renderHome($('pcbWrap')); }
