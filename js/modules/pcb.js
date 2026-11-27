@@ -12,7 +12,8 @@ import { DAYS, ymd, md, toDate, weekStart, nextSends, reportData, lastPlanned, e
 const STATUSES = ['등록', '연구소 확인', '수리중', '수리완료', '폐기'];
 const TONE = { '등록': 'new', '연구소 확인': 'check', '수리중': 'fix', '수리완료': 'done', '폐기': 'scrap' };
 const DEFAULTS = { cats: [], people: [], label: { prefix: '', date: 'YYMMDD', sep: '-', digits: 2 }, drive: { url: '' }, report: { day: '금', time: '17:00', period: 'this', photo: 'thumb', holidayMode: 'skip', to: [], cc: [], holidays: [], repeatWeeks: 3, overdueDays: 7 }, archive: { on: true, dir: '', name: '' } };
-const P = { rows: [], set: structuredClone(DEFAULTS), draft: null, token: '', ready: false, missing: false, sub: 'home', q: '', fCat: '', open: null, openSet: 'report' };
+const P = { rows: [], set: structuredClone(DEFAULTS), draft: null, token: '', ready: false, missing: false, sub: 'home', q: '', fCat: '', open: null, openSet: 'report',
+  sel: new Set(), fMv: '' };   // sel: 체크한 건(딱지 인쇄·이관), fMv: '' 전체 / 'no' 미이관 / 'yes' 이관 완료
 
 const sb = () => getSupabase();
 const $ = id => document.getElementById(id);
@@ -64,7 +65,7 @@ function tag(r) {
 
 function search() {
   const q = P.q.trim().toLowerCase();
-  return P.rows.filter(r => (!P.fCat || r.cat === P.fCat) &&
+  return P.rows.filter(r => (!P.fCat || r.cat === P.fCat) && (!P.fMv || (P.fMv === 'yes') === !!r.moved_at) &&
     (!q || [r.label, r.part_sn, r.cat, r.note, ...(r.symptoms || [])].some(v => String(v || '').toLowerCase().includes(q))));
 }
 
@@ -75,7 +76,8 @@ function renderHome(wrap) {
         <div class="pcb-sbox"><input id="pcbQ" placeholder="예: 261020-01" autocomplete="off"></div>
         <div class="pcb-hint">버전 · S/N · 불량 내용으로도 찾을 수 있어요</div>
         <div class="pcb-cats" id="pcbCats"></div></div>
-      <div class="pcb-card pcb-list"><table><thead><tr><th style="width:110px">라벨 번호</th><th>구분 · 불량 내용</th><th style="width:130px">등록</th><th style="width:90px">상태</th></tr></thead><tbody id="pcbFeed"></tbody></table></div>`;
+      <div class="pcb-mvbar"><div class="pcb-cats" id="pcbMvChips"></div><div class="pcb-selbar" id="pcbSelBar"></div></div>
+      <div class="pcb-card pcb-list"><table><thead><tr><th style="width:30px"><input type="checkbox" class="pcb-ck" data-selall title="보이는 건 모두 선택"></th><th style="width:110px">라벨 번호</th><th>구분 · 불량 내용</th><th style="width:120px">등록</th><th style="width:130px">창고</th><th style="width:90px">상태</th></tr></thead><tbody id="pcbFeed"></tbody></table></div>`;
     const q = $('pcbQ'); q.value = P.q;
     q.addEventListener('input', () => { P.q = q.value; renderFeed(); });
     q.addEventListener('keydown', e => e.stopPropagation());   // 그리드 단축키로 새지 않게
@@ -84,18 +86,73 @@ function renderHome(wrap) {
   renderFeed();
 }
 
+// 수리대기 창고 이관 표시 (moved_at, 17번 SQL)
+const mvTag = r => (r.moved_at ? `<span class="pcb-mv">📦 수리대기 이관 ${esc(String(r.moved_at).slice(5))}</span>` : '<span class="pcb-mv no">미이관</span>');
+
 function renderFeed() {
   const rs = search().slice(0, 300);
   let html = '', wk = '';
   rs.forEach(r => {
     const w = weekStart(toDate(r.found_date)), k = ymd(w);
-    if (k !== wk) { wk = k; html += `<tr class="pcb-wk"><td colspan="4">${w.getMonth() + 1}월 ${w.getDate()}일 주 · ${rs.filter(x => ymd(weekStart(toDate(x.found_date))) === k).length}건</td></tr>`; }
+    if (k !== wk) { wk = k; html += `<tr class="pcb-wk"><td colspan="6">${w.getMonth() + 1}월 ${w.getDate()}일 주 · ${rs.filter(x => ymd(weekStart(toDate(x.found_date))) === k).length}건</td></tr>`; }
     const sym = r.incomplete ? '<span class="pcb-muted">불량 내용을 아직 안 적었어요</span>' : `<b>${esc((r.symptoms || []).join(', '))}</b>`;
-    html += `<tr class="pcb-it ${P.open === r.id ? 'open' : ''}" data-open="${r.id}"><td class="pcb-lab">${esc(r.label)}</td><td>${esc(r.cat)} — ${sym}${(r.photos || []).length ? ' 📷' : ''}</td>
-      <td class="pcb-muted">${esc(String(r.found_date).slice(5))} · ${esc(r.reporter || '-')}</td><td>${tag(r)}</td></tr>`;
-    if (P.open === r.id) html += `<tr class="pcb-exp"><td colspan="4">${detail(r)}</td></tr>`;
+    html += `<tr class="pcb-it ${P.open === r.id ? 'open' : ''}" data-open="${r.id}"><td><input type="checkbox" class="pcb-ck" data-sel="${r.id}"${P.sel.has(r.id) ? ' checked' : ''}></td>
+      <td class="pcb-lab">${esc(r.label)}</td><td>${esc(r.cat)} — ${sym}${(r.photos || []).length ? ' 📷' : ''}</td>
+      <td class="pcb-muted">${esc(String(r.found_date).slice(5))} · ${esc(r.reporter || '-')}</td><td>${mvTag(r)}</td><td>${tag(r)}</td></tr>`;
+    if (P.open === r.id) html += `<tr class="pcb-exp"><td colspan="6">${detail(r)}</td></tr>`;
   });
-  $('pcbFeed').innerHTML = html || '<tr><td colspan="4" class="pcb-empty">결과 없음</td></tr>';
+  $('pcbFeed').innerHTML = html || '<tr><td colspan="6" class="pcb-empty">결과 없음</td></tr>';
+  const all = document.querySelector('#v-pcb [data-selall]');
+  if (all) all.checked = rs.length > 0 && rs.every(r => P.sel.has(r.id));
+  renderSelBar();
+}
+// 이관 칩 + 선택 막대 (딱지 인쇄 · 이관 완료)
+function renderSelBar() {
+  const n = k => P.rows.filter(r => !k || (k === 'yes') === !!r.moved_at).length;
+  const chips = $('pcbMvChips');
+  if (chips) chips.innerHTML = [['', '전체'], ['no', '미이관'], ['yes', '이관 완료']].map(([k, l]) => `<button class="chip ${P.fMv === k ? 'on' : ''}" data-fmv="${k}">${l} ${n(k)}</button>`).join('');
+  const bar = $('pcbSelBar'); if (!bar) return;
+  const c = P.sel.size;
+  bar.innerHTML = c ? `<b>선택 ${c}건</b><button class="btn btn-pr" data-print>🖨 딱지 인쇄</button><button class="btn pcb-mvbtn" data-move="1">📦 수리대기 창고 이관 완료</button>
+    <button class="btn" data-move="0">이관 취소</button><button class="btn pcb-clr" data-selclear>선택 해제</button>`
+    : '<span class="pcb-muted">왼쪽 체크로 골라서 딱지 인쇄 · 창고 이관 처리</span>';
+}
+
+// 선택 건 이관 완료(오늘 날짜) / 취소
+async function setMoved(on) {
+  if (!requireEdit()) return;
+  const ids = [...P.sel];
+  const { data, error } = await sb().from('pcb_defects').update({ moved_at: on ? ymd(new Date()) : null }).in('id', ids).select();
+  if (error) return toast('저장 실패: ' + error.message + (/moved_at/.test(error.message) ? ' — 17번 SQL 실행 필요' : ''), 'er');
+  data.forEach(upsertRow);
+  toast(on ? `${data.length}건 수리대기 창고 이관 완료` : `${data.length}건 이관 취소`, 'ok');
+  P.sel.clear(); renderFeed();
+}
+
+// 딱지 인쇄 — A4 한 장에 8개(2×4), 잘라서 PCB·봉투에 붙임. QR = 이 건 PIXXGEN 화면(사진·연구소 메모)
+function printLabels(rs) {
+  const w = window.open('', '_blank');
+  if (!w) return toast('팝업이 막혔어요 — 이 사이트 팝업을 허용한 뒤 다시 눌러 주세요', 'er');
+  const base = location.origin + location.pathname;
+  const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+  const card = r => `<div class="lb"><div><div class="no">${esc(r.label)}</div><div class="ct">PCB 불량 · ${esc(r.cat)}</div>
+    <div class="sym">${r.incomplete ? '(불량 내용 미입력)' : esc((r.symptoms || []).join(', '))}</div>
+    <div class="r"><b>버전·S/N</b>${esc(r.part_sn || '-')}</div>${r.note ? `<div class="r"><b>내용</b>${esc(cut(r.note, 60))}</div>` : ''}
+    <div class="r"><b>등록</b>${esc(r.found_date)} · ${esc(r.reporter || '-')}</div></div>
+    <div class="qr"><div class="q" data-u="${esc(base + '#pcb?q=' + encodeURIComponent(r.label))}"></div>사진·이력<br>PIXXGEN</div>
+    <div class="wh">수리대기 창고 이관 ${esc(r.moved_at || ymd(new Date()))} · 연구소 확인 후 PIXXGEN에 원인 기록</div></div>`;
+  w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>PCB 불량 딱지 ${rs.length}장</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
+<style>@page{size:A4;margin:8mm 7mm}*{box-sizing:border-box}body{margin:0;font-family:"Malgun Gothic",sans-serif;color:#111}
+.sheet{display:grid;grid-template-columns:repeat(2,96mm);grid-auto-rows:66mm;gap:3mm 4mm}
+.lb{border:1px dashed #888;padding:3mm;display:grid;grid-template-columns:1fr 23mm;grid-template-rows:1fr auto;gap:2mm;font-size:9pt;line-height:1.35;break-inside:avoid;overflow:hidden}
+.no{font:700 17pt Consolas,monospace;border-bottom:1.5px solid #111;margin-bottom:1.5mm}.ct{font-size:8pt;color:#555}
+.sym{font-weight:700;font-size:11.5pt;margin:1mm 0}.r b{color:#666;font-weight:400;display:inline-block;width:15mm}
+.qr{display:flex;flex-direction:column;align-items:center;gap:1mm;font-size:6.5pt;color:#555;text-align:center}.q img,.q canvas{width:21mm!important;height:21mm!important}
+.wh{grid-column:1/-1;border-top:1px solid #bbb;padding-top:1.5mm;font-size:8pt;color:#333}</style></head>
+<body><div class="sheet">${rs.map(card).join('')}</div>
+<script>document.querySelectorAll('.q').forEach(e=>new QRCode(e,{text:e.dataset.u,width:160,height:160,correctLevel:QRCode.CorrectLevel.M}));setTimeout(()=>print(),500)<\/script></body></html>`);
+  w.document.close();
 }
 
 function detail(r) {
@@ -106,7 +163,7 @@ function detail(r) {
   const ph = r.photos || [];
   const pics = ph.length ? `<div class="pcb-pics">${ph.map(p => `<a href="https://drive.google.com/file/d/${encodeURIComponent(p.id)}/view" target="_blank" rel="noopener"><img src="${thumb(p.id, 600)}" alt="불량 사진" loading="lazy"></a>`).join('')}</div>` : '<div class="pcb-nopic">사진 없음</div>';
   const kv = `<dl class="pcb-kv"><dt>구분</dt><dd>${esc(r.cat)}</dd><dt>불량</dt><dd><b>${esc((r.symptoms || []).join(', '))}</b></dd>${r.note ? `<dt>내용</dt><dd>${esc(r.note)}</dd>` : ''}
-    <dt>버전·S/N</dt><dd class="pcb-mono">${esc(r.part_sn || '-')}</dd><dt>등록</dt><dd>${esc(r.found_date)} · ${esc(r.reporter || '-')}</dd>
+    <dt>버전·S/N</dt><dd class="pcb-mono">${esc(r.part_sn || '-')}</dd><dt>등록</dt><dd>${esc(r.found_date)} · ${esc(r.reporter || '-')}</dd><dt>창고</dt><dd>${mvTag(r)}</dd>
     ${ed ? '' : `<dt>상태</dt><dd>${tag(r)}</dd>${r.lab_note ? `<dt>연구소</dt><dd>${esc(r.lab_note)}</dd>` : ''}`}</dl>`;
   if (!ed) return `<div class="pcb-expgrid">${pics}<div>${kv}</div></div>`;
   return `<div class="pcb-expgrid">${pics}<div>${kv}
@@ -423,9 +480,14 @@ export async function initPCB() {
   $('pcbStrip')?.addEventListener('click', e => { const b = e.target.closest('[data-scat]'); if (b) openPcbGuide({ cat: P.set.cats[+b.dataset.scat].name }); });
 
   v.addEventListener('click', async e => {
-    const t = e.target.closest('[data-sub],[data-fcat],[data-open],[data-status],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
+    if (e.target.classList.contains('pcb-ck')) return;   // 체크박스는 change에서 — 행 펼치기로 새지 않게
+    const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-move],[data-selclear],[data-open],[data-status],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
     if (!t || t.closest('.pcb-exp textarea')) return;
     const d = t.dataset;
+    if (d.fmv !== undefined) { P.fMv = d.fmv; return renderFeed(); }
+    if (d.print !== undefined) { const rs = P.rows.filter(r => P.sel.has(r.id)); return rs.length && printLabels(rs); }
+    if (d.move !== undefined) return setMoved(d.move === '1');
+    if (d.selclear !== undefined) { P.sel.clear(); return renderFeed(); }
     if (d.sub) { P.sub = d.sub; P.draft = null; return renderPCB(); }
     if (d.fcat !== undefined) { P.fCat = d.fcat; return renderHome($('pcbWrap')); }
     if (d.goto) { P.sub = 'home'; P.q = d.goto; const h = P.rows.find(r => r.label === d.goto); P.open = h?.id ?? null; $('pcbWrap').innerHTML = ''; return renderPCB(); }
@@ -452,7 +514,10 @@ export async function initPCB() {
     if (d.save) return saveSection(d.save);
   });
   v.addEventListener('change', e => {
-    const t = e.target; if (!P.draft || !t.dataset.path) return;
+    const t = e.target;
+    if (t.dataset.sel) { t.checked ? P.sel.add(+t.dataset.sel) : P.sel.delete(+t.dataset.sel); return renderFeed(); }
+    if (t.dataset.selall !== undefined) { search().slice(0, 300).forEach(r => (t.checked ? P.sel.add(r.id) : P.sel.delete(r.id))); return renderFeed(); }
+    if (!P.draft || !t.dataset.path) return;
     setPath(P.draft, t.dataset.path, t.type === 'number' ? +t.value : t.value);
   });
   v.addEventListener('keydown', e => {
