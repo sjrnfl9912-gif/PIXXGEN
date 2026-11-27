@@ -491,7 +491,7 @@ export async function initPCB() {
 
   v.addEventListener('click', async e => {
     if (e.target.classList.contains('pcb-ck')) return;   // 체크박스는 change에서 — 행 펼치기로 새지 않게
-    const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-move],[data-selclear],[data-open],[data-status],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
+    const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-memo],[data-move],[data-selclear],[data-open],[data-status],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
     if (!t || t.closest('.pcb-exp textarea')) return;
     const d = t.dataset;
     if (d.fmv !== undefined) { P.fMv = d.fmv; return renderFeed(); }
