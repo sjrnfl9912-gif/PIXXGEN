@@ -138,7 +138,7 @@ h3{margin:0 0 4px;font-size:13px;color:var(--t2);font-weight:700;letter-spacing:
   <div class="logo">PIXX <span>OPS</span> CONTROL<a href="./">← 출하 관리</a></div>
   <div class="live" id="live"><i></i><span>불러오는 중…</span></div>
   <div class="search">🔍<input id="q" placeholder="TFT · 생산번호 · 디텍터 S/N 으로 객체 찾기"><kbd>/</kbd></div>
-  <button class="hbtn" id="briefBtn">💬 팀장 브리핑</button>
+  <button class="hbtn" id="briefBtn">💬 브리핑 · 조치 요청</button>
   <button class="hbtn hide ed" id="edBtn" title="이 페이지에서만 켜진 편집 로그인 — 누르면 끔">✏️ 승인 가능 · 끄기</button>
 </header>
 <div class="kpi" id="kpi"></div>
@@ -176,7 +176,7 @@ h3{margin:0 0 4px;font-size:13px;color:var(--t2);font-weight:700;letter-spacing:
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer"></aside>
 <div class="mbg" id="mbg"></div>
-<div class="modal" id="briefModal"><h3>오늘 팀장 브리핑 (AI 작성)</h3><pre id="briefTxt"></pre>
+<div class="modal" id="briefModal"><div class="qtabs" id="briefTabs" style="margin:0 0 8px"><button data-b="brief" class="on">💬 팀장 브리핑 (AI)</button><button data-b="req">📤 조치 요청</button></div><pre id="briefTxt"></pre>
   <div class="btns"><button data-close>닫기</button><button class="ok" id="briefCopy">복사</button></div></div>
 <div class="modal" id="edModal"><h3>✏️ 승인하려면 편집 비밀번호</h3>
   <p>팀 공용 편집 비밀번호예요. 이 페이지를 닫으면 자동으로 꺼지고, 출하 관리 화면의 편집 모드에는 영향이 없어요.</p>
@@ -203,7 +203,8 @@ const RULE = {
   stale_wip: ['완료 후 출하 흔적 없음', 3], ship_no_ledger: ['출하됐는데 대장 없음', 3], folder_issue: ['출하 폴더 이름', 4],
 };
 const rname = r => (RULE[r] || [r])[0];
-const ST = { open: '확인 필요', held: '보류', approved: '승인됨' };
+const ST = { open: '확인 필요', held: '보류', approved: '승인됨', published: '발행됨', resolved: '해결' };
+const LIVE = ['open', 'held'];   // 아직 손대기 전
 
 let D = { daily: [], finds: [], runs: [] }, sel = 0, filt = 'open', ruleFilt = null, curTft = null, ed = null;
 
@@ -212,7 +213,7 @@ function toast(m, bad) { const t = $('toast'); t.textContent = m; t.className = 
 async function load() {
   const [d, f, r] = await Promise.all([
     sb.from('agent_daily').select('*').order('day', { ascending: false }).limit(14),
-    sb.from('agent_finding').select('*').in('status', ['open', 'held', 'approved']).order('first_seen', { ascending: false }).order('id'),
+    sb.from('agent_finding').select('*').or(`status.in.(open,held,approved,published),and(status.eq.resolved,last_seen.gte.${new Date(Date.now() - 8 * 864e5).toISOString().slice(0, 10)})`).order('first_seen', { ascending: false }).order('id'),
     sb.from('run_log').select('started_at,ok,rows,message').eq('job', 'agent').order('started_at', { ascending: false }).limit(6),
   ]);
   if (d.error || f.error) throw (d.error || f.error);
@@ -230,9 +231,9 @@ function renderTop() {
   const c = s => D.finds.filter(x => x.status === s).length;
   const k = [['최근 30일 대장 등록', fl['대장 등록'] ?? '-', '조립관리대장에 올라온 TFT'], ['자재 출고 이력', fl['자재 출고 이력'] ?? '-', '그중 자재 폴더에 있음'],
     ['출하 매칭', fl['출하 매칭'] ?? '-', '그중 출하 폴더와 연결'], ['확인 필요', c('open'), `오늘 새로 ${day?.new_cnt ?? 0}`],
-    ['승인 · 보류', `${c('approved')} · ${c('held')}`, '담당자 결정'], ['DB 쓰기 (하루)', fl['DB 쓰기 MB'] != null ? fl['DB 쓰기 MB'] + 'MB' : '-', 'Disk IO 확인용']];
+    ['승인 → 발행 → 해결', `${c('approved')} · ${c('published')} · ${c('resolved')}`, '발행 대기 · 조치 중 · 최근 7일 해결'], ['DB 쓰기 (하루)', fl['DB 쓰기 MB'] != null ? fl['DB 쓰기 MB'] + 'MB' : '-', 'Disk IO 확인용']];
   $('kpi').innerHTML = k.map(([p, b, s], i) => `<div><p>${p}</p><b class="mono" style="${i === 3 && b ? 'color:var(--a)' : ''}">${esc(b)}</b><small>${esc(s)}</small></div>`).join('');
-  $('note').textContent = day ? `기준: ${fl['기간'] || ''} · 매일 17:50 자동 실행 (수집 · 대조 → AI 초안)` : '';
+  $('note').textContent = day ? `기준: ${fl['기간'] || ''} · 매일 17:50 자동 실행 (수집 · 대조 → 발행 · 재확인 → AI 초안 · 브리핑) · 승인 지점: 담당자 승인(편집 비밀번호)` : '';
 }
 
 function renderFlow() {
@@ -240,7 +241,7 @@ function renderFlow() {
   const st = [['자재 출고 이력', fl['자재 출고 이력'] || 0], ['조립관리대장', fl['대장 등록'] || 0], ['출하 매칭', fl['출하 매칭'] || 0]];
   const max = Math.max(1, ...st.map(s => s[1]));
   const X = [110, 450, 790], H = v => 30 + 160 * v / max, top = v => 125 - H(v) / 2;
-  const open = D.finds.filter(x => x.status !== 'approved');
+  const open = D.finds.filter(x => LIVE.includes(x.status));
   const cnt = g => { const m = {}; open.filter(x => (RULE[x.rule] || [0, 0])[1] === g).forEach(x => m[x.rule] = (m[x.rule] || 0) + 1); return Object.entries(m); };
   let s = '<defs><linearGradient id="gf" x1="0" x2="1"><stop offset="0" stop-color="#22d3a0" stop-opacity=".5"/><stop offset="1" stop-color="#22d3a0" stop-opacity=".22"/></linearGradient></defs>';
   for (let i = 0; i < 2; i++) {
@@ -264,7 +265,7 @@ function stages(f) {
 }
 function renderTfts() {
   const m = new Map();
-  D.finds.filter(x => x.status !== 'approved' && x.tft_sn).forEach(x => { if (!m.has(x.tft_sn)) m.set(x.tft_sn, x); });
+  D.finds.filter(x => LIVE.includes(x.status) && x.tft_sn).forEach(x => { if (!m.has(x.tft_sn)) m.set(x.tft_sn, x); });
   $('tfts').innerHTML = [...m.values()].map(f => `<div class="tr" data-t="${esc(f.tft_sn)}"><span class="mono">${esc(f.tft_sn)}</span><span class="stg">${stages(f).map(o => `<i class="${o ? 'on' : ''}"></i>`).join('')}</span><span class="st ${f.severity === 'info' ? 'i' : ''}">${esc(rname(f.rule))}</span></div>`).join('') || '<div class="empty">확인 필요한 TFT가 없어요</div>';
   $('tfts').querySelectorAll('.tr').forEach(r => r.onclick = () => openObj(r.dataset.t));
 }
@@ -272,19 +273,20 @@ function renderTfts() {
 function renderAgents() {
   const day = D.daily[0], last = D.runs[0];
   const drafted = D.finds.filter(x => x.draft).length, openN = D.finds.filter(x => x.status === 'open').length;
+  const pubN = D.finds.filter(x => x.status === 'published').length, resN = D.finds.filter(x => x.status === 'resolved').length;
   const lastDraft = D.finds.map(x => x.draft_at).filter(Boolean).sort().pop();
   const ag = [
     [last ? (last.ok ? '✓' : '✕') : '…', last?.ok === false ? 'w' : '', '① 수집 · ② 대조', `서버 폴더 · 대장 · 출하 매칭 · 폴더 점검 → 불일치 ${D.finds.length}건`, last ? hm(new Date(last.started_at)) : '-'],
     [drafted ? '✓' : '…', drafted ? '' : 'w', '③ 조치 초안 (AI)', `근거를 읽고 조치안 ${drafted}건 · 팀장 브리핑`, lastDraft ? hm(new Date(lastDraft)) : '-'],
-    [openN ? '…' : '✓', openN ? 'w' : '', '④ 담당자 승인', `승인 대기 ${openN}건 · 편집 비밀번호로 승인`, '대기'],
-    ['·', 'n', '⑤ 발행 · 재확인', '승인된 건 반영 · 다음 날 재감지로 해결 확인 (준비 중)', '-'],
+    [openN ? '…' : '✓', openN ? 'w' : '', '④ 담당자 승인', `승인 대기 ${openN}건 · 승인 ${D.finds.filter(x => x.status === 'approved').length}건은 17:50 발행`, '대기'],
+    [pubN || resN ? '✓' : '·', pubN || resN ? '' : 'n', '⑤ 발행 · 재확인', `조치 요청 ${pubN}건 조치 중 · 최근 7일 해결 ${resN}건 · 3일 지나도 그대로면 다시 확인`, D.daily[0]?.flow?.['발행'] ? '발행 ' + D.daily[0].flow['발행'] : '-'],
   ];
   $('agents').innerHTML = ag.map(([i, c, p, sm, t]) => `<div class="ag"><div class="ic ${c}">${i}</div><div><p>${p}</p><small>${esc(sm)}</small></div><div class="tm mono">${t}</div></div>`).join('');
   $('log').innerHTML = D.runs.map(r => { const d = new Date(r.started_at); return `<div><span class="t">${md(d.toISOString())} ${hm(d)}</span> <span class="${r.ok ? 'g' : 'r'}">${r.ok ? '완료' : '실패'}</span> ${esc(r.message || '')}</div>`; }).join('') || '<div>아직 실행 기록이 없어요</div>';
 }
 
 function renderQueue() {
-  const tabs = [['open', '확인 필요'], ['held', '보류'], ['approved', '승인됨']];
+  const tabs = [['open', '확인 필요'], ['held', '보류'], ['approved', '승인됨'], ['published', '발행됨'], ['resolved', '해결 (7일)']];
   $('qtabs').innerHTML = tabs.map(([k, l]) => `<button data-k="${k}" class="${filt === k ? 'on' : ''}">${l} ${D.finds.filter(x => x.status === k).length}</button>`).join('')
     + (ruleFilt ? `<button data-x="1" class="on" style="background:var(--a);border-color:var(--a)">${esc(rname(ruleFilt))} ✕</button>` : '');
   $('qtabs').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.x) ruleFilt = null; else filt = b.dataset.k; sel = 0; renderQueue(); });
@@ -304,7 +306,10 @@ function renderDetail() {
   $('detail').innerHTML = `<h4>AI 조치 초안 ${f.tft_sn ? `<span class="chip" data-t="${esc(f.tft_sn)}">${esc(f.tft_sn)} 객체 열기 ↗</span>` : ''}</h4>
     <div class="draft ${f.draft ? '' : 'none'}">${f.draft ? esc(f.draft) : '초안 준비 중 — 다음 자동 실행(17:50) 때 작성돼요'}</div>
     <h4>근거 — 연결된 기록</h4><div class="ev">${evHtml(f.evidence)}</div>
-    <div class="btns"><button data-d="held" ${f.status === 'held' ? 'disabled' : ''}>보류 (H)</button><button class="ok" data-d="approved" ${f.status === 'approved' ? 'disabled' : ''}>승인 (A)</button></div>`;
+    ${f.note ? `<div class="ev" style="color:var(--a)">⚠ ${esc(f.note)}</div>` : ''}
+    ${f.status === 'published' ? `<div class="ev" style="color:var(--g)">📤 ${md(f.published_at)} 조치 요청 발행 — 다음 감지에서 사라지면 자동으로 해결</div>`
+      : f.status === 'resolved' ? `<div class="ev" style="color:var(--g)">✓ 해결 — ${md(f.last_seen)} 이후 더 이상 잡히지 않음</div>`
+      : `<div class="btns"><button data-d="held" ${f.status === 'held' ? 'disabled' : ''}>보류 (H)</button><button class="ok" data-d="approved" ${f.status === 'approved' ? 'disabled' : ''}>승인 (A)</button></div>`}`;
   $('detail').querySelector('.chip')?.addEventListener('click', e => openObj(e.target.dataset.t));
   $('detail').querySelectorAll('[data-d]').forEach(b => b.onclick = () => decide(f, b.dataset.d));
 }
@@ -326,12 +331,12 @@ function askEdit() {
   });
 }
 async function decide(f, status) {
-  if (!f || f.status === status) return;
+  if (!f || f.status === status || !['open', 'held', 'approved'].includes(f.status)) return;
   if (!ed) { ed = await askEdit(); if (!ed) return; $('edBtn').classList.remove('hide'); }
   const { error } = await ed.from('agent_finding').update({ status, decided_by: '편집 모드 (에이전트 화면)', decided_at: new Date().toISOString() }).eq('id', f.id);
   if (error) { toast('저장 실패: ' + error.message, true); return; }
   f.status = status;
-  toast(status === 'approved' ? '승인됨 — 발행 단계에서 반영돼요' : '보류함');
+  toast(status === 'approved' ? '승인됨 — 17:50에 조치 요청으로 발행돼요' : '보류함');
   renderAll(); if (curTft) openObj(curTft, true);
 }
 $('edBtn').onclick = async () => { await ed?.auth.signOut(); ed = null; $('edBtn').classList.add('hide'); toast('편집 로그인 껐어요'); };
@@ -361,9 +366,9 @@ async function openObj(q, keep) {
     [src.includes('조립공정'), '', '조립공정 폴더', '서버 폴더', src.includes('조립공정') ? '조립공정 현황 폴더에 있음' : '조립공정 폴더 기록 없음'],
     [M.length > 0 || src.includes('출하공정'), M.length ? md(M[M.length - 1].ship_date) : '', '출하', '출하 폴더 · TFT 매칭', M.length ? M.map(x => `${x.ship_date} 디텍터 ${x.detector_sn}${x.note ? ' (' + x.note + ')' : ''}`).join(' / ') : (src.includes('출하공정') ? '출하공정 폴더에 있음' : '출하 기록 없음')],
   ];
-  const fix = F.map(f => `<div class="fix ${f.status === 'approved' ? 'done' : ''}"><div class="h">${f.status === 'approved' ? '✓ 승인됨 — ' : '⚠ '}${esc(f.title)}</div>${f.draft ? `<div class="d">${esc(f.draft)}</div>` : ''}${f.status !== 'approved' ? `<div class="btns" style="max-width:320px"><button data-id="${f.id}" data-d="held" ${f.status === 'held' ? 'disabled' : ''}>보류</button><button class="ok" data-id="${f.id}" data-d="approved">승인</button></div>` : ''}</div>`).join('');
+  const fix = F.map(f => { const live = LIVE.includes(f.status); return `<div class="fix ${live ? '' : 'done'}"><div class="h">${live ? '⚠ ' : '✓ ' + ST[f.status] + ' — '}${esc(f.title)}</div>${f.draft ? `<div class="d">${esc(f.draft)}</div>` : ''}${live ? `<div class="btns" style="max-width:320px"><button data-id="${f.id}" data-d="held" ${f.status === 'held' ? 'disabled' : ''}>보류</button><button class="ok" data-id="${f.id}" data-d="approved">승인</button></div>` : ''}</div>`; }).join('');
   const props = [['현재 단계', M.length ? '출하' : P ? '조립 완료' : src.includes('조립공정') ? '조립 중' : dark ? '크린룸' : src.includes('자재') ? '자재' : '-'],
-    ['완료일', P?.completed_date || '-'], ['F/W · MICOM', P ? `${P.detector_fw || '-'} · ${P.micom_ver || '-'}` : '-'], ['AI 점검', F.filter(x => x.status !== 'approved').length ? `확인 ${F.filter(x => x.status !== 'approved').length}건` : '이상 없음']];
+    ['완료일', P?.completed_date || '-'], ['F/W · MICOM', P ? `${P.detector_fw || '-'} · ${P.micom_ver || '-'}` : '-'], ['AI 점검', F.filter(x => LIVE.includes(x.status)).length ? `확인 ${F.filter(x => LIVE.includes(x.status)).length}건` : '이상 없음']];
   const links = [['디텍터', M[M.length - 1]?.detector_sn, '출하 매칭'], ['CPU', P?.cpu_sn, '대장'], ['MAIN BOARD', P?.main_board_sn, P?.main_board_ver ? 'Board Ver ' + P.main_board_ver : '대장'],
     ['Scintillator', P?.scintillator, '대장'], ['AED', P?.aed_sn, '대장'], ['서버 폴더', src.join(' · ') || '-', path.split(/[\\/]/).slice(-1)[0] || '']];
   $('drawer').innerHTML = `<div class="dtop"><span class="otype">◆ TFT 객체</span><button class="hbtn" id="dClose">닫기 Esc</button></div>
@@ -386,11 +391,14 @@ function closeAll() { curTft = null; $('drawer').classList.remove('on'); $('scri
 $('scrim').onclick = closeAll; $('mbg').onclick = closeAll;
 document.querySelectorAll('#briefModal [data-close]').forEach(b => b.onclick = closeAll);
 
-$('briefBtn').onclick = () => {
-  const day = D.daily[0], txt = day?.flow?.['브리핑'];
-  $('briefTxt').textContent = txt || '아직 오늘 브리핑이 없어요 (매일 17:50 자동 작성)';
-  $('briefModal').classList.add('show'); $('mbg').classList.add('show');
-};
+function showBrief(kind) {
+  const fl = D.daily[0]?.flow || {};
+  $('briefTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.b === kind));
+  $('briefTxt').textContent = kind === 'brief' ? (fl['브리핑'] || '아직 오늘 브리핑이 없어요 (매일 17:50 자동 작성)')
+    : (fl['조치 요청'] || '오늘 발행된 조치 요청이 없어요 — 승인한 건이 17:50에 담당자용 조치 요청으로 묶여요');
+}
+$('briefTabs').querySelectorAll('button').forEach(b => b.onclick = () => showBrief(b.dataset.b));
+$('briefBtn').onclick = () => { showBrief('brief'); $('briefModal').classList.add('show'); $('mbg').classList.add('show'); };
 $('briefCopy').onclick = async () => { try { await navigator.clipboard.writeText($('briefTxt').textContent); toast('✓ 복사됨 — 카톡에 붙여넣기'); } catch (e) { toast('복사 실패 — 직접 선택해서 복사하세요', true); } };
 
 $('q').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.value.trim()) openObj(e.target.value); if (e.key === 'Escape') e.target.blur(); });
