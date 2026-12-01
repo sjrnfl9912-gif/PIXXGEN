@@ -244,7 +244,7 @@
   <!-- 자동 실행 기록 서랍 -->
   <div class="rl-drawer" id="runLogDrawer">
     <div class="rl-h"><h3>📋 자동 실행 기록</h3><button class="rl-x" id="runLogClose" title="닫기">&times;</button></div>
-    <p class="rl-sub">매일 17:00 엑셀 업로드 → 17:10 TFT 매칭 → 17:30 서버 백업 → 17:45 AI 점검 (최근 7일)</p>
+    <p class="rl-sub">매일 16:30 엑셀 업로드 → 16:40 TFT 매칭 → 17:00 서버 백업 → 17:15 AI 점검 → 17:30 제조 에이전트 (최근 7일)</p>
     <div id="runLogBody"><p class="rl-note">불러오는 중...</p></div>
     <div class="rl-snap">
       <b>📁 일일 스냅샷 위치</b>
@@ -284,12 +284,12 @@
         <div class="unit-sec">
           <div class="unit-sec-h">
             <span class="unit-badge unit-badge-ship">검사포장</span> 출하 정보
-            <span class="unit-sec-note">읽기 전용 — 매일 17:00에 엑셀 원본에서 자동 갱신됨</span>
+            <span class="unit-sec-note">읽기 전용 — 매일 16:30에 엑셀 원본에서 자동 갱신됨</span>
           </div>
           <div class="unit-ship-tools">
             <button class="btn-mini" id="unitShipExcelCopy" title="원본 엑셀 경로 복사 (파일 탐색기에 붙여넣기)">📋 엑셀 원본 경로</button>
             <a class="btn-mini btn-mini-pri" href="pixxgen://upload" id="unitShipUploadRun" title="엑셀 수정 후 즉시 반영하려면 클릭 (pixxgen:// 프로토콜 필요)">📤 출하 이력 업로드 실행</a>
-            <span class="unit-ship-hint">엑셀에서 수정 → 「📤 업로드 실행」 또는 매일 17:00 자동 반영</span>
+            <span class="unit-ship-hint">엑셀에서 수정 → 「📤 업로드 실행」 또는 매일 16:30 자동 반영</span>
           </div>
           <div class="unit-grid" id="unitShipGrid"></div>
         </div>
@@ -493,15 +493,15 @@
         <div class="mr-grid">
           <a class="mr-card" href="pixxgen://upload">
             <div class="mr-h">📤 검사포장 출하 이력 업로드</div>
-            <div class="mr-d">엑셀 원본을 수정한 후 즉시 DB에 반영하고 싶을 때.<br>매일 17:00 자동 실행 외 임시 갱신용.</div>
+            <div class="mr-d">엑셀 원본을 수정한 후 즉시 DB에 반영하고 싶을 때.<br>매일 16:30 자동 실행 외 임시 갱신용.</div>
           </a>
           <a class="mr-card" href="pixxgen://tft-sync">
             <div class="mr-h">🔗 TFT 매칭 동기화</div>
-            <div class="mr-d">출하완료 폴더명을 고친 후 즉시 반영.<br>매일 17:10 자동 실행 외 임시 갱신용.</div>
+            <div class="mr-d">출하완료 폴더명을 고친 후 즉시 반영.<br>매일 16:40 자동 실행 외 임시 갱신용.</div>
           </a>
           <a class="mr-card" href="pixxgen://sync">
             <div class="mr-h">💾 서버 백업 실행</div>
-            <div class="mr-d">현재 DB 상태를 서버 스냅샷 폴더로 백업.<br>매일 17:30 자동 실행 외 즉시 백업용.</div>
+            <div class="mr-d">현재 DB 상태를 서버 스냅샷 폴더로 백업.<br>매일 17:00 자동 실행 외 즉시 백업용.</div>
           </a>
         </div>
 
@@ -545,6 +545,13 @@
           <p class="cl-intro">새로 추가·개선된 기능들. 위쪽이 가장 최근.</p>
 
           <!-- ▼ 새 항목은 이 아래에 추가 -->
+
+          <div class="cl-entry">
+            <div class="cl-date">2026-12-01</div>
+            <ul class="cl-list">
+              <li><b>⏰ 자동 실행 시간 30분 앞당김</b> — 엑셀 업로드 16:30 → TFT 매칭 16:40 → 서버 백업 17:00 → AI 점검 17:15 → 제조 에이전트 17:30. 퇴근 전에 에이전트 결과 · 조치 요청 · 팀장 브리핑을 볼 수 있습니다. 16:30 이후 엑셀에 적은 내용은 다음 날 반영되니, 급하면 「⚡ 수동 실행 → 업로드」를 쓰세요.</li>
+            </ul>
+          </div>
 
           <div class="cl-entry">
             <div class="cl-date">2026-12-01</div>
@@ -798,6 +805,6 @@
   <button class="fab-bottom" id="fabBottom" title="맨 아래로">⬇</button>
 
   <!-- Scripts -->
-  <script type="module" src="js/main.js?v=20261201c"></script>
+  <script type="module" src="js/main.js?v=20261201d"></script>
 </body>
 </html>

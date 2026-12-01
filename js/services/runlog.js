@@ -1,16 +1,16 @@
 // ═══════════════════════════════════════
-// RUN LOG — 매일 자동 실행(17:00 업로드 · 17:10 TFT 매칭 · 17:30 백업 · 17:45 AI 점검) 결과 표시
+// RUN LOG — 매일 자동 실행(16:30 업로드 · 16:40 TFT 매칭 · 17:00 백업 · 17:15 AI 점검 · 17:30 제조 에이전트) 결과 표시
 //   PC 스크립트가 run_log 테이블에 남긴 기록을 읽어 상단 점 색 + 서랍 표로 보여줌.
 // ═══════════════════════════════════════
 import { getSupabase, SNAPSHOT_PATH } from '../config.js?v=20261002';
 import { toast } from './ui.js';
 
 const JOBS = [
-  { key: 'upload', label: '17:00 엑셀 업로드', due: '17:05' },
-  { key: 'tft-sync', label: '17:10 TFT 매칭', due: '17:20' },
-  { key: 'backup', label: '17:30 서버 백업', due: '17:40' },
-  { key: 'ai-check', label: '17:45 AI 점검', due: '17:55', ai: true },
-  { key: 'agent', label: '17:50 제조 에이전트', due: '18:00', ai: true },
+  { key: 'upload', label: '16:30 엑셀 업로드', due: '16:35' },
+  { key: 'tft-sync', label: '16:40 TFT 매칭', due: '16:50' },
+  { key: 'backup', label: '17:00 서버 백업', due: '17:10' },
+  { key: 'ai-check', label: '17:15 AI 점검', due: '17:25', ai: true },
+  { key: 'agent', label: '17:30 제조 에이전트', due: '17:40', ai: true },
 ];
 
 const pad = n => String(n).padStart(2, '0');

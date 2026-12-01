@@ -369,7 +369,7 @@ function openUnitEditModal(shipId) {
   document.getElementById('unitDesc').textContent =
     '디텍터 ' + (ship.detector_sn || '-') + (tftSn ? ' · TFT ' + tftSn : ' · TFT 매칭 없음');
 
-  // 검사포장 필드 — 매일 17:00 엑셀에서 자동 덮어쓰기되므로 여기 편집은 의미 없음.
+  // 검사포장 필드 — 매일 16:30 엑셀에서 자동 덮어쓰기되므로 여기 편집은 의미 없음.
   //  → 읽기 전용으로 표시하고, 엑셀 원본 경로 복사 버튼 제공.
   const shipGrid = document.getElementById('unitShipGrid');
   shipGrid.innerHTML = SHIP_FIELDS.map((f, idx) => {

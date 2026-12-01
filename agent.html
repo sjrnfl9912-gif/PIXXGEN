@@ -145,7 +145,7 @@ svg text{font-family:inherit}
   <div class="top">
     <div><h1>에이전트 파이프라인</h1>
       <div class="sub">에이전트가 공정 · 자재 · PCB · 시스템을 매일 감지 → AI 조치 초안 → 담당자 승인 → 발행 → 다음 날 재확인 <em>Detect → Act → Publish</em></div></div>
-    <div class="acts"><span class="btn" id="live"><span class="dot g"></span><span>불러오는 중…</span></span><span class="btn">⟳ 매일 17:50 자동 실행</span><span class="btn">✓ 승인 지점 2곳</span></div>
+    <div class="acts"><span class="btn" id="live"><span class="dot g"></span><span>불러오는 중…</span></span><span class="btn">⟳ 매일 17:30 자동 실행</span><span class="btn">✓ 승인 지점 2곳</span></div>
   </div>
   <div class="stats" id="stats"></div>
 
@@ -174,7 +174,7 @@ svg text{font-family:inherit}
       <div class="foot">발행 후 3일 지나도 그대로면 다시 「확인 필요」로 돌아와요</div>
     </section>
   </div>
-  <div class="loop"><span>⟳ 매일 17:50 — 발행한 건이 실제로 고쳐졌는지 다음 날 다시 감지해 해결 · 재확인</span></div>
+  <div class="loop"><span>⟳ 매일 17:30 — 발행한 건이 실제로 고쳐졌는지 다음 날 다시 감지해 해결 · 재확인</span></div>
 
   <div class="bottom">
     <section class="card">
@@ -274,7 +274,7 @@ function renderTop() {
   $('navAgents').innerHTML = ags.map(a => { const n = liveOf(a).length, s = agInfo(a).수집, bad = s !== 'ok' && s !== '-' && s !== '연결 예정';
     return `<a data-ag="${a}" class="${agentFilt === a ? 'on' : ''}"><span class="dot ${bad ? 'b' : s === '연결 예정' ? 'g' : n ? 'w' : ''}"></span> ${AGENTS[a].icon} ${a} <span class="n ${bad ? 'b' : s === '연결 예정' ? 'z' : n ? 'w' : 'z'}">${bad ? '!' : s === '연결 예정' ? '예정' : n}</span></a>`; }).join('');
   document.querySelector('nav a[data-ag="all"]').classList.toggle('on', agentFilt === 'all');
-  $('note').textContent = day ? `기준 ${fl['기간'] || ''} · 매일 17:50 자동 실행 (수집 · 대조 → 발행 · 재확인 → AI 초안 · 브리핑)` : '';
+  $('note').textContent = day ? `기준 ${fl['기간'] || ''} · 매일 17:30 자동 실행 (수집 · 대조 → 발행 · 재확인 → AI 초안 · 브리핑)` : '';
   $('detFoot').textContent = at ? `마지막 감지 ${md(day.day)} ${hm(at)} · 서버 공정 폴더 직접 확인 · 못 읽은 에이전트는 그날 건너뜀 (잘못된 해결 방지)` : '';
 }
 
@@ -313,13 +313,13 @@ function renderQueue() {
     const evh = Object.entries(ev).map(([k, v]) => `· <b>${esc(k)}</b> ${esc(evText(v))}`).join('<br>');
     const stLine = f.status === 'published' ? `<span class="msg" style="color:var(--ok)">📤 ${md(f.published_at)} 발행 — 사라지면 자동 해결</span>`
       : f.status === 'resolved' ? `<span class="msg" style="color:var(--ok)">✓ ${md(f.last_seen)} 이후 안 잡힘</span>`
-      : f.status === 'approved' ? `<span class="msg" style="color:var(--ok)">✓ 승인 — 17:50 발행</span>` : '';
+      : f.status === 'approved' ? `<span class="msg" style="color:var(--ok)">✓ 승인 — 17:30 발행</span>` : '';
     const btn = f.status === 'approved' ? `<button class="mini" data-id="${f.id}" data-d="open">승인 취소</button>`
       : LIVE.includes(f.status) ? `<button class="mini" data-id="${f.id}" data-d="held" ${f.status === 'held' ? 'disabled' : ''}>보류</button><button class="mini ok" data-id="${f.id}" data-d="approved">승인</button>` : '';
     return `<div class="draft"><div class="k"><b>${AGENTS[a].icon} ${a}</b>${who}<span>${esc(rname(f.rule))}</span><span class="d">${md(f.first_seen)}</span></div>
       <div class="ttl">${esc(f.title)}</div>
       ${f.note ? `<p style="color:var(--warn)">⚠ ${esc(f.note)}</p>` : ''}
-      <p>${f.draft ? esc(f.draft) : '<span style="color:var(--t3)">AI 초안 준비 중 — 다음 자동 실행(17:50) 때 작성돼요</span>'}</p>
+      <p>${f.draft ? esc(f.draft) : '<span style="color:var(--t3)">AI 초안 준비 중 — 다음 자동 실행(17:30) 때 작성돼요</span>'}</p>
       <details><summary>근거 — 연결된 기록</summary><div>${evh}</div></details>
       <div class="row">${stLine}${btn}</div></div>`;
   }).join('') || `<div class="empty">${stFilt === 'open' ? '확인할 건이 없어요 👍' : '없어요'}</div>`;
@@ -329,7 +329,7 @@ function renderPubs() {
   const fl = flow(), ag = k => agInfo(k).지표 || {};
   const pcbLast = ag('PCB')['보고 마지막'] || '', pcbFail = /실패/.test(pcbLast) || liveOf('PCB').some(x => x.rule === 'pcb_report_fail');
   const rows = [
-    ['📤', '조치 요청', '승인된 건 → 담당자 카톡용 · 매일 17:50', `${fl['발행'] || 0}<small>건 오늘</small>`, '', 'req'],
+    ['📤', '조치 요청', '승인된 건 → 담당자 카톡용 · 매일 17:30', `${fl['발행'] || 0}<small>건 오늘</small>`, '', 'req'],
     ['💬', '팀장 브리핑', 'AI 작성 · 4줄', fl['브리핑'] ? '오늘 작성' : '-', '', 'brief'],
     ['✉', '연구소 PCB 주간 보고', '메일 · 금 17:00 (PCB 불량 툴)', pcbFail ? '발송 실패' : esc(pcbLast || '-'), pcbFail ? 'b' : '', ''],
     ['₩', 'ERP 전표 자동 저장', '자재불출 시스템 · 대조 통과분만', `${ag('자재')['ERP 오늘 저장'] ?? '-'}<small>건 오늘</small>`, '', ''],
@@ -366,7 +366,7 @@ async function decide(id, status) {
   const { error } = await ed.from('agent_finding').update({ status, decided_by: '편집 모드 (에이전트 화면)', decided_at: new Date().toISOString() }).eq('id', id);
   if (error) { toast('저장 실패: ' + error.message, true); return; }
   f.status = status;
-  toast(status === 'approved' ? '승인 — 17:50에 조치 요청으로 발행돼요' : status === 'held' ? '보류함' : '승인 취소');
+  toast(status === 'approved' ? '승인 — 17:30에 조치 요청으로 발행돼요' : status === 'held' ? '보류함' : '승인 취소');
   renderAll();
 }
 $('edNav').onclick = async () => { await ed?.auth.signOut(); ed = null; $('edNav').classList.add('hide'); toast('승인 로그인 껐어요'); };
@@ -374,8 +374,8 @@ $('edNav').onclick = async () => { await ed?.auth.signOut(); ed = null; $('edNav
 function showText(kind) {
   const fl = flow();
   $('txtTitle').textContent = kind === 'brief' ? '💬 오늘 팀장 브리핑 (AI 작성)' : '📤 오늘 조치 요청';
-  $('txtBody').textContent = kind === 'brief' ? (fl['브리핑'] || '아직 오늘 브리핑이 없어요 (매일 17:50 자동 작성)')
-    : (fl['조치 요청'] || '오늘 발행된 조치 요청이 없어요 — 승인한 건이 17:50에 조치 요청으로 묶여요');
+  $('txtBody').textContent = kind === 'brief' ? (fl['브리핑'] || '아직 오늘 브리핑이 없어요 (매일 17:30 자동 작성)')
+    : (fl['조치 요청'] || '오늘 발행된 조치 요청이 없어요 — 승인한 건이 17:30에 조치 요청으로 묶여요');
   openModal('txtModal');
 }
 $('txtCopy').onclick = async () => { try { await navigator.clipboard.writeText($('txtBody').textContent); toast('✓ 복사됨 — 카톡에 붙여넣기'); } catch (e) { toast('복사 실패 — 직접 선택해서 복사하세요', true); } };
