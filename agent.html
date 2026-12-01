@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PIXX 제조 에이전트</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0a0f1a;--p1:#0f1626;--p2:#141d31;--ln:#1f2a42;--t1:#e6edf7;--t2:#93a1b8;--t3:#5b6a84;--g:#22d3a0;--a:#fbbf24;--r:#f87171;--b:#60a5fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font-family:Pretendard,"Malgun Gothic",system-ui,sans-serif;font-size:13px;overflow-x:hidden}
+.mono{font-family:Consolas,"D2Coding",monospace}
+button{font-family:inherit}
+header{display:flex;align-items:center;gap:14px;padding:10px 22px;border-bottom:1px solid var(--ln);background:var(--p1);flex-wrap:wrap}
+.logo{font-weight:800;letter-spacing:.04em;white-space:nowrap}.logo span{color:var(--g)}
+.logo a{color:var(--t3);font-weight:500;font-size:11px;margin-left:8px;text-decoration:none}.logo a:hover{color:var(--t1)}
+.live{display:flex;align-items:center;gap:6px;color:var(--g);font-size:12px;white-space:nowrap}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--g)}
+.live.stale{color:var(--a)}.live.stale i{background:var(--a)}
+.search{flex:1;min-width:240px;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:8px;background:var(--p2);border:1px solid var(--ln);border-radius:10px;padding:7px 12px}
+.search:focus-within{border-color:var(--g)}
+.search input{flex:1;border:0;background:transparent;color:var(--t1);font:inherit;outline:none}
+kbd{font-family:Consolas,monospace;font-size:10.5px;border:1px solid var(--ln);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--t2);background:var(--p2)}
+.hbtn{border:1px solid var(--ln);background:var(--p2);color:var(--t1);border-radius:8px;padding:7px 11px;font-size:12px;cursor:pointer;white-space:nowrap}
+.hbtn:hover{border-color:var(--t3)}
+.hbtn.ed{border-color:#4a3a10;color:var(--a)}
+.kpi{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--ln);border-bottom:1px solid var(--ln)}
+.kpi div{background:var(--p1);padding:11px 18px}
+.kpi p{margin:0;color:var(--t3);font-size:11px}
+.kpi b{font-size:25px;display:block;margin-top:2px}
+.kpi small{color:var(--t2);font-size:10.5px}
+.wrap{display:grid;grid-template-columns:1fr 410px;min-height:calc(100vh - 124px)}
+.left{padding:16px 22px;border-right:1px solid var(--ln);min-width:0}
+h3{margin:0 0 4px;font-size:13px;color:var(--t2);font-weight:700;letter-spacing:.03em}
+.hint{color:var(--t3);font-size:11.5px;margin-bottom:12px}
+.flow{background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:16px 14px 10px}
+.flow svg{width:100%;height:auto;display:block}
+.flow text{font-family:inherit}
+.leak{cursor:pointer}.leak:hover circle{stroke-width:3.5}
+.legend{display:flex;gap:14px;color:var(--t3);font-size:11px;margin-top:6px;flex-wrap:wrap}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.panel{background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:14px;min-width:0}
+.tr{display:grid;grid-template-columns:120px 1fr auto;gap:10px;align-items:center;padding:7px 6px;border-top:1px solid var(--ln);cursor:pointer;border-radius:6px}
+.tr:first-child{border-top:0}.tr:hover{background:var(--p2)}
+.tr .st{font-size:11px;color:var(--a);text-align:right}.tr .st.i{color:var(--t2)}
+.stg{display:flex;gap:3px}.stg i{width:20px;height:6px;border-radius:2px;background:var(--ln)}.stg i.on{background:var(--g)}
+.tlist{max-height:300px;overflow:auto}
+.ag{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;padding:7px 10px;border-radius:8px;background:var(--p2);margin-bottom:7px}
+.ag .ic{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:11px;background:#0b2a22;color:var(--g)}
+.ag .ic.w{background:#2a230b;color:var(--a)}.ag .ic.n{background:var(--ln);color:var(--t3)}
+.ag p{margin:0;font-weight:700;font-size:12px}.ag small{color:var(--t3);font-size:10.5px}.ag .tm{color:var(--t2);font-size:11px}
+.log{font-size:11px;line-height:1.7;color:var(--t2);margin-top:6px;border-top:1px solid var(--ln);padding-top:8px;max-height:110px;overflow:auto}
+.log .t{color:var(--t3)}.log .g{color:var(--g)}.log .r{color:var(--r)}
+.right{background:var(--p1);display:flex;flex-direction:column;min-height:0}
+.qh{padding:14px 18px 10px;border-bottom:1px solid var(--ln)}
+.qh .k{color:var(--t3);font-size:11px;margin-top:4px}
+.qtabs{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.qtabs button{border:1px solid var(--ln);background:transparent;color:var(--t2);border-radius:99px;padding:3px 10px;font-size:11.5px;cursor:pointer}
+.qtabs button.on{background:var(--t1);color:var(--bg);border-color:var(--t1);font-weight:700}
+.queue{overflow:auto;flex:1;min-height:120px;max-height:calc(100vh - 470px)}
+.q{padding:10px 18px;border-bottom:1px solid var(--ln);cursor:pointer;border-left:3px solid transparent}
+.q.sel{background:var(--p2);border-left-color:var(--g)}
+.q .top{display:flex;justify-content:space-between;font-size:11px;color:var(--t3);gap:8px}
+.q .ty{color:var(--b);font-weight:700}.q .ty.i{color:var(--t2)}
+.q p{margin:3px 0 0;font-size:12.5px;line-height:1.4}
+.q .s{font-size:10.5px;border-radius:4px;padding:0 5px}
+.s.held{background:#2a230b;color:var(--a)}.s.approved{background:#0b2a22;color:var(--g)}
+.detail{padding:14px 18px;border-top:1px solid var(--ln);background:var(--p2)}
+.detail h4{margin:0 0 6px;font-size:12px;color:var(--t2);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chip{font-family:Consolas,monospace;font-size:11px;color:var(--g);border:1px solid #1d4d40;background:#0b2a22;border-radius:6px;padding:1px 7px;cursor:pointer;white-space:nowrap}
+.draft{font-size:12.5px;line-height:1.6;white-space:pre-wrap;margin-bottom:10px}
+.draft.none{color:var(--t3)}
+.ev{font-size:11.5px;color:var(--t2);line-height:1.7;margin-bottom:10px}.ev b{color:var(--t1);font-weight:600}
+.btns{display:flex;gap:8px}
+.btns button{flex:1;border:1px solid var(--ln);background:transparent;color:var(--t1);border-radius:8px;padding:9px;font-size:12.5px;cursor:pointer}
+.btns .ok{background:var(--g);color:#06261d;border-color:var(--g);font-weight:800}
+.btns button:disabled{opacity:.4;cursor:default}
+.empty{color:var(--t3);padding:24px 18px;text-align:center;line-height:1.7}
+/* 객체 서랍 */
+.scrim{position:fixed;inset:0;background:rgba(3,6,12,.55);opacity:0;pointer-events:none;transition:.2s;z-index:5}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,94vw);background:var(--p1);border-left:1px solid var(--ln);transform:translateX(100%);transition:.25s ease;overflow:auto;padding:22px 26px;z-index:6}
+.drawer.on{transform:none}
+.dtop{display:flex;justify-content:space-between;align-items:center}
+.otype{display:inline-flex;gap:6px;align-items:center;font-size:11px;font-weight:800;color:var(--g);background:#0b2a22;border:1px solid #1d4d40;border-radius:6px;padding:2px 8px}
+.oname{font-size:30px;font-weight:900;margin:10px 0 2px;word-break:break-all}
+.osub{color:var(--t2)}
+.props{display:grid;grid-template-columns:repeat(4,1fr);margin:16px 0 4px;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
+.props div{padding:10px 8px 10px 0;min-width:0}.props p{margin:0;color:var(--t3);font-size:11px}.props b{font-size:13.5px;word-break:break-all}
+.fix{margin-top:12px;border:1px solid #4a3a10;background:#1d1708;border-radius:10px;padding:12px 14px}
+.fix .h{color:var(--a);font-weight:700;margin-bottom:4px}.fix .d{white-space:pre-wrap;line-height:1.55;margin-bottom:8px;color:var(--t1)}
+.fix.done{border-color:#1d4d40;background:#0b2a22}.fix.done .h{color:var(--g)}
+.tabs{display:flex;gap:4px;margin:16px 0 14px}
+.tabs button{border:0;background:transparent;color:var(--t2);font-size:13px;padding:6px 12px;border-radius:8px;cursor:pointer}
+.tabs button.on{background:var(--t1);color:var(--bg);font-weight:800}
+.tl{position:relative;padding-left:26px}
+.tl:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--ln)}
+.te{position:relative;padding:0 0 15px}
+.te:before{content:"";position:absolute;left:-23px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--p1);border:2.5px solid var(--g)}
+.te.off:before{border-color:var(--ln)}.te.off .w{color:var(--t3)}
+.te.flag:before{border-color:var(--a)}.te.next:before{border-style:dashed;border-color:var(--t3)}
+.te .h{display:flex;gap:10px;align-items:baseline}
+.te .d{font-size:11.5px;color:var(--t3);width:82px;flex:none}
+.te .w{font-weight:800}
+.te .src{margin-left:auto;font-size:10.5px;color:var(--t3);border:1px solid var(--ln);border-radius:5px;padding:0 6px;white-space:nowrap}
+.te .b{margin:3px 0 0 92px;color:var(--t2);font-size:12.5px;line-height:1.5;word-break:break-all}
+.links{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.lk{border:1px solid var(--ln);border-radius:10px;padding:11px;background:var(--p2);min-width:0}
+.lk p{margin:0;font-size:11px;color:var(--t3)}.lk b{display:block;margin:3px 0 2px;word-break:break-all}.lk small{color:var(--t2);font-size:11px}
+.raw{font-family:Consolas,monospace;font-size:11.5px;color:var(--t2);white-space:pre-wrap;word-break:break-all;background:var(--p2);border-radius:8px;padding:12px}
+.hide{display:none!important}
+/* 모달 */
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);width:min(440px,92vw);background:var(--p1);border:1px solid var(--ln);border-radius:14px;padding:18px;opacity:0;pointer-events:none;transition:.2s;z-index:8}
+.modal.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+.modal h3{color:var(--t1);font-size:15px;margin-bottom:6px}
+.modal p{color:var(--t2);font-size:12px;line-height:1.6;margin:0 0 10px}
+.modal pre{margin:8px 0 12px;white-space:pre-wrap;font-family:inherit;font-size:12.5px;line-height:1.65;color:var(--t1);background:var(--p2);border-radius:8px;padding:12px}
+.modal input{width:100%;background:var(--p2);border:1px solid var(--ln);border-radius:8px;color:var(--t1);padding:9px 10px;font:inherit;margin-bottom:6px}
+.err{color:var(--r);font-size:12px;min-height:16px;margin-bottom:6px}
+.mbg{position:fixed;inset:0;background:rgba(3,6,12,.6);opacity:0;pointer-events:none;transition:.2s;z-index:7}
+.mbg.show{opacity:1;pointer-events:auto}
+/* 보기 비밀번호 (viewgate.js 가 #viewGateBg 에 show 클래스를 붙임) */
+#viewGateBg{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:20}
+#viewGateBg.show{display:flex}
+#viewGateBg .box{width:min(380px,92vw);background:var(--p1);border:1px solid var(--ln);border-radius:14px;padding:22px}
+#viewGateBg h3{font-size:16px;color:var(--t1)}#viewGateBg p{color:var(--t2);font-size:12px;line-height:1.6}
+#viewGateBg input{width:100%;background:var(--p2);border:1px solid var(--ln);border-radius:8px;color:var(--t1);padding:10px;font:inherit;margin:6px 0}
+#viewGateErr{color:var(--r);font-size:12px;min-height:16px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--g);color:#06261d;font-weight:800;padding:8px 16px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}.toast.bad{background:var(--r);color:#2a0808}
+.note{color:var(--t3);font-size:10.5px;margin-top:10px}
+@media (max-width:1100px){.wrap{grid-template-columns:1fr}.right{border-top:1px solid var(--ln)}.queue{max-height:none}.kpi{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">PIXX <span>OPS</span> CONTROL<a href="./">← 출하 관리</a></div>
+  <div class="live" id="live"><i></i><span>불러오는 중…</span></div>
+  <div class="search">🔍<input id="q" placeholder="TFT · 생산번호 · 디텍터 S/N 으로 객체 찾기"><kbd>/</kbd></div>
+  <button class="hbtn" id="briefBtn">💬 팀장 브리핑</button>
+  <button class="hbtn hide ed" id="edBtn" title="이 페이지에서만 켜진 편집 로그인 — 누르면 끔">✏️ 승인 가능 · 끄기</button>
+</header>
+<div class="kpi" id="kpi"></div>
+
+<div class="wrap">
+  <div class="left">
+    <h3>공정 흐름 — 최근 30일 대장에 올라온 TFT</h3>
+    <div class="hint">주황 점(단계 사이 불일치)을 누르면 오른쪽 승인 큐가 그 종류만 보여요 · TFT를 누르면 객체 화면</div>
+    <div class="flow"><svg id="flowSvg" viewBox="0 0 900 290"></svg>
+      <div class="legend"><span><b style="background:#22d3a0"></b>단계별 기록 있음</span><span><b style="background:#fbbf24"></b>새는 곳 = 단계 사이 기록 불일치</span><span>출고 이후(필드 · RMA)는 연구소 통합 이력과 연결 예정</span></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>확인 필요 TFT</h3>
+        <div class="hint">막대 = 자재 · 크린룸 · 조립(대장) · 출하 기록 있음 · 누르면 객체 화면</div>
+        <div class="tlist" id="tfts"></div>
+      </div>
+      <div class="panel">
+        <h3>에이전트 — 출력이 다음 입력으로</h3>
+        <div id="agents"></div>
+        <div class="log mono" id="log"></div>
+      </div>
+    </div>
+    <div class="note" id="note"></div>
+  </div>
+  <div class="right">
+    <div class="qh"><h3>승인 큐</h3>
+      <div class="k"><kbd>↑</kbd><kbd>↓</kbd> 이동 · <kbd>A</kbd> 승인 · <kbd>H</kbd> 보류 · <kbd>Enter</kbd> 객체 열기</div>
+      <div class="qtabs" id="qtabs"></div></div>
+    <div class="queue" id="queue"></div>
+    <div class="detail" id="detail"></div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer"></aside>
+<div class="mbg" id="mbg"></div>
+<div class="modal" id="briefModal"><h3>오늘 팀장 브리핑 (AI 작성)</h3><pre id="briefTxt"></pre>
+  <div class="btns"><button data-close>닫기</button><button class="ok" id="briefCopy">복사</button></div></div>
+<div class="modal" id="edModal"><h3>✏️ 승인하려면 편집 비밀번호</h3>
+  <p>팀 공용 편집 비밀번호예요. 이 페이지를 닫으면 자동으로 꺼지고, 출하 관리 화면의 편집 모드에는 영향이 없어요.</p>
+  <input type="password" id="edPw" placeholder="편집 비밀번호" autocomplete="current-password"><div class="err" id="edErr"></div>
+  <div class="btns"><button data-close>취소</button><button class="ok" id="edOk">확인</button></div></div>
+<div id="viewGateBg"><div class="box"><h3>🔒 PIXX 제조 에이전트</h3><p>사내 전용입니다. 보기 비밀번호를 입력하세요.<br>한 번 입력하면 이 PC에서는 다시 묻지 않아요.</p>
+  <input type="password" id="viewGateInput" inputmode="numeric" placeholder="보기 비밀번호"><div id="viewGateErr"></div>
+  <div class="btns"><button class="ok" id="viewGateOk">열기</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { getSupabase, SB_URL, SB_KEY, TEAM_EMAIL } from './js/config.js';
+import { ensureViewAccess } from './js/services/viewgate.js';
+
+const sb = getSupabase();
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const pad = n => String(n).padStart(2, '0');
+const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const md = s => s ? s.slice(5, 10).replace('-', '.') : '';
+const RULE = {
+  ledger_ahead: ['대장이 폴더보다 앞섬', 1], ledger_no_issue: ['자재 출고 이력 없음', 1], asm_no_ledger: ['조립 폴더는 있는데 대장 없음', 1],
+  ledger_blank: ['대장 빈 칸', 2], part_dup: ['부품 S/N 중복', 2],
+  stale_wip: ['완료 후 출하 흔적 없음', 3], ship_no_ledger: ['출하됐는데 대장 없음', 3], folder_issue: ['출하 폴더 이름', 4],
+};
+const rname = r => (RULE[r] || [r])[0];
+const ST = { open: '확인 필요', held: '보류', approved: '승인됨' };
+
+let D = { daily: [], finds: [], runs: [] }, sel = 0, filt = 'open', ruleFilt = null, curTft = null, ed = null;
+
+function toast(m, bad) { const t = $('toast'); t.textContent = m; t.className = 'toast on' + (bad ? ' bad' : ''); setTimeout(() => t.className = 'toast', 1500); }
+
+async function load() {
+  const [d, f, r] = await Promise.all([
+    sb.from('agent_daily').select('*').order('day', { ascending: false }).limit(14),
+    sb.from('agent_finding').select('*').in('status', ['open', 'held', 'approved']).order('first_seen', { ascending: false }).order('id'),
+    sb.from('run_log').select('started_at,ok,rows,message').eq('job', 'agent').order('started_at', { ascending: false }).limit(6),
+  ]);
+  if (d.error || f.error) throw (d.error || f.error);
+  D = { daily: d.data || [], finds: (f.data || []).sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'warn' ? -1 : 1)), runs: r.data || [] };
+}
+
+const queue = () => D.finds.filter(x => x.status === filt && (!ruleFilt || x.rule === ruleFilt));
+
+function renderTop() {
+  const day = D.daily[0], fl = day?.flow || {};
+  const at = day ? new Date(day.run_at) : null;
+  const stale = !at || (Date.now() - at) > 30 * 3600e3;
+  $('live').className = 'live' + (stale ? ' stale' : '');
+  $('live').querySelector('span').textContent = at ? `에이전트 마지막 실행 ${md(day.day)} ${hm(at)}` : '아직 실행 기록 없음';
+  const c = s => D.finds.filter(x => x.status === s).length;
+  const k = [['최근 30일 대장 등록', fl['대장 등록'] ?? '-', '조립관리대장에 올라온 TFT'], ['자재 출고 이력', fl['자재 출고 이력'] ?? '-', '그중 자재 폴더에 있음'],
+    ['출하 매칭', fl['출하 매칭'] ?? '-', '그중 출하 폴더와 연결'], ['확인 필요', c('open'), `오늘 새로 ${day?.new_cnt ?? 0}`],
+    ['승인 · 보류', `${c('approved')} · ${c('held')}`, '담당자 결정'], ['DB 쓰기 (하루)', fl['DB 쓰기 MB'] != null ? fl['DB 쓰기 MB'] + 'MB' : '-', 'Disk IO 확인용']];
+  $('kpi').innerHTML = k.map(([p, b, s], i) => `<div><p>${p}</p><b class="mono" style="${i === 3 && b ? 'color:var(--a)' : ''}">${esc(b)}</b><small>${esc(s)}</small></div>`).join('');
+  $('note').textContent = day ? `기준: ${fl['기간'] || ''} · 매일 17:50 자동 실행 (수집 · 대조 → AI 초안)` : '';
+}
+
+function renderFlow() {
+  const fl = D.daily[0]?.flow || {};
+  const st = [['자재 출고 이력', fl['자재 출고 이력'] || 0], ['조립관리대장', fl['대장 등록'] || 0], ['출하 매칭', fl['출하 매칭'] || 0]];
+  const max = Math.max(1, ...st.map(s => s[1]));
+  const X = [110, 450, 790], H = v => 30 + 160 * v / max, top = v => 125 - H(v) / 2;
+  const open = D.finds.filter(x => x.status !== 'approved');
+  const cnt = g => { const m = {}; open.filter(x => (RULE[x.rule] || [0, 0])[1] === g).forEach(x => m[x.rule] = (m[x.rule] || 0) + 1); return Object.entries(m); };
+  let s = '<defs><linearGradient id="gf" x1="0" x2="1"><stop offset="0" stop-color="#22d3a0" stop-opacity=".5"/><stop offset="1" stop-color="#22d3a0" stop-opacity=".22"/></linearGradient></defs>';
+  for (let i = 0; i < 2; i++) {
+    const [a, b] = [st[i][1], st[i + 1][1]], x1 = X[i] + 15, x2 = X[i + 1] - 15, m = (x1 + x2) / 2;
+    s += `<path d="M${x1},${top(a)} C${m},${top(a)} ${m},${top(b)} ${x2},${top(b)} L${x2},${top(b) + H(b)} C${m},${top(b) + H(b)} ${m},${top(a) + H(a)} ${x1},${top(a) + H(a)} Z" fill="url(#gf)"/>`;
+  }
+  st.forEach(([n, v], i) => { s += `<rect x="${X[i] - 15}" y="${top(v)}" width="30" height="${H(v)}" rx="4" fill="#1f2a42"/><text x="${X[i]}" y="18" fill="#93a1b8" font-size="12" text-anchor="middle">${n}</text><text x="${X[i]}" y="131" fill="#e6edf7" font-size="18" font-weight="800" text-anchor="middle" class="mono">${v}</text>`; });
+  const leaks = [[1, 280], [2, 450], [3, 620], [4, 790]];
+  leaks.forEach(([g, x]) => cnt(g).forEach(([r, n], j) => {
+    const y = 236 + j * 18;
+    s += `<g class="leak" data-rule="${r}"><circle cx="${x - 70}" cy="${y}" r="6" fill="#0f1626" stroke="#fbbf24" stroke-width="2"/><text x="${x - 58}" y="${y + 4}" fill="#fbbf24" font-size="11">${n} ${esc(rname(r))}</text></g>`;
+  }));
+  if (!open.length) s += `<text x="450" y="250" fill="#22d3a0" font-size="12" text-anchor="middle">단계 사이 불일치 없음</text>`;
+  $('flowSvg').innerHTML = s;
+  $('flowSvg').querySelectorAll('.leak').forEach(g => g.onclick = () => { ruleFilt = g.dataset.rule; filt = 'open'; sel = 0; renderQueue(); });
+}
+
+function stages(f) {
+  const ev = f.evidence || {}, sv = ev['서버 단계'] || [];
+  return [sv.includes('자재'), sv.includes('크린룸'), !!(ev['생산번호'] || ev['완료일']) || ['ledger_ahead', 'stale_wip', 'ledger_blank', 'ledger_no_issue', 'part_dup'].includes(f.rule), sv.includes('출하공정') || !!ev['출하일']];
+}
+function renderTfts() {
+  const m = new Map();
+  D.finds.filter(x => x.status !== 'approved' && x.tft_sn).forEach(x => { if (!m.has(x.tft_sn)) m.set(x.tft_sn, x); });
+  $('tfts').innerHTML = [...m.values()].map(f => `<div class="tr" data-t="${esc(f.tft_sn)}"><span class="mono">${esc(f.tft_sn)}</span><span class="stg">${stages(f).map(o => `<i class="${o ? 'on' : ''}"></i>`).join('')}</span><span class="st ${f.severity === 'info' ? 'i' : ''}">${esc(rname(f.rule))}</span></div>`).join('') || '<div class="empty">확인 필요한 TFT가 없어요</div>';
+  $('tfts').querySelectorAll('.tr').forEach(r => r.onclick = () => openObj(r.dataset.t));
+}
+
+function renderAgents() {
+  const day = D.daily[0], last = D.runs[0];
+  const drafted = D.finds.filter(x => x.draft).length, openN = D.finds.filter(x => x.status === 'open').length;
+  const lastDraft = D.finds.map(x => x.draft_at).filter(Boolean).sort().pop();
+  const ag = [
+    [last ? (last.ok ? '✓' : '✕') : '…', last?.ok === false ? 'w' : '', '① 수집 · ② 대조', `서버 폴더 · 대장 · 출하 매칭 · 폴더 점검 → 불일치 ${D.finds.length}건`, last ? hm(new Date(last.started_at)) : '-'],
+    [drafted ? '✓' : '…', drafted ? '' : 'w', '③ 조치 초안 (AI)', `근거를 읽고 조치안 ${drafted}건 · 팀장 브리핑`, lastDraft ? hm(new Date(lastDraft)) : '-'],
+    [openN ? '…' : '✓', openN ? 'w' : '', '④ 담당자 승인', `승인 대기 ${openN}건 · 편집 비밀번호로 승인`, '대기'],
+    ['·', 'n', '⑤ 발행 · 재확인', '승인된 건 반영 · 다음 날 재감지로 해결 확인 (준비 중)', '-'],
+  ];
+  $('agents').innerHTML = ag.map(([i, c, p, sm, t]) => `<div class="ag"><div class="ic ${c}">${i}</div><div><p>${p}</p><small>${esc(sm)}</small></div><div class="tm mono">${t}</div></div>`).join('');
+  $('log').innerHTML = D.runs.map(r => { const d = new Date(r.started_at); return `<div><span class="t">${md(d.toISOString())} ${hm(d)}</span> <span class="${r.ok ? 'g' : 'r'}">${r.ok ? '완료' : '실패'}</span> ${esc(r.message || '')}</div>`; }).join('') || '<div>아직 실행 기록이 없어요</div>';
+}
+
+function renderQueue() {
+  const tabs = [['open', '확인 필요'], ['held', '보류'], ['approved', '승인됨']];
+  $('qtabs').innerHTML = tabs.map(([k, l]) => `<button data-k="${k}" class="${filt === k ? 'on' : ''}">${l} ${D.finds.filter(x => x.status === k).length}</button>`).join('')
+    + (ruleFilt ? `<button data-x="1" class="on" style="background:var(--a);border-color:var(--a)">${esc(rname(ruleFilt))} ✕</button>` : '');
+  $('qtabs').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.x) ruleFilt = null; else filt = b.dataset.k; sel = 0; renderQueue(); });
+  const q = queue(); sel = Math.min(sel, Math.max(0, q.length - 1));
+  $('queue').innerHTML = q.map((f, i) => `<div class="q ${i === sel ? 'sel' : ''}" data-i="${i}"><div class="top"><span class="ty ${f.severity === 'info' ? 'i' : ''}">${esc(rname(f.rule))}</span><span class="mono">${f.status !== 'open' ? `<span class="s ${f.status}">${ST[f.status]}</span> ` : ''}${md(f.first_seen)}</span></div><p>${esc(f.tft_sn || '')} — ${esc(f.title)}</p></div>`).join('')
+    || '<div class="empty">' + (filt === 'open' ? '확인할 건이 없어요 👍' : '없어요') + '</div>';
+  $('queue').querySelectorAll('.q').forEach(el => el.onclick = () => { sel = +el.dataset.i; renderQueue(); });
+  $('queue').querySelector('.q.sel')?.scrollIntoView({ block: 'nearest' });
+  renderDetail();
+}
+
+const evHtml = ev => Object.entries(ev || {}).map(([k, v]) => `· <b>${esc(k)}</b> ${esc(Array.isArray(v) ? (typeof v[0] === 'object' ? v.map(o => Object.values(o).join(' ')).join(' / ') : v.join(', ')) : v ?? '-')}`).join('<br>');
+
+function renderDetail() {
+  const f = queue()[sel];
+  if (!f) { $('detail').innerHTML = ''; return; }
+  $('detail').innerHTML = `<h4>AI 조치 초안 ${f.tft_sn ? `<span class="chip" data-t="${esc(f.tft_sn)}">${esc(f.tft_sn)} 객체 열기 ↗</span>` : ''}</h4>
+    <div class="draft ${f.draft ? '' : 'none'}">${f.draft ? esc(f.draft) : '초안 준비 중 — 다음 자동 실행(17:50) 때 작성돼요'}</div>
+    <h4>근거 — 연결된 기록</h4><div class="ev">${evHtml(f.evidence)}</div>
+    <div class="btns"><button data-d="held" ${f.status === 'held' ? 'disabled' : ''}>보류 (H)</button><button class="ok" data-d="approved" ${f.status === 'approved' ? 'disabled' : ''}>승인 (A)</button></div>`;
+  $('detail').querySelector('.chip')?.addEventListener('click', e => openObj(e.target.dataset.t));
+  $('detail').querySelectorAll('[data-d]').forEach(b => b.onclick = () => decide(f, b.dataset.d));
+}
+
+// ── 승인 · 보류: 편집 로그인은 이 페이지 메모리에만 (출하 관리 화면 세션과 분리) ──
+function askEdit() {
+  return new Promise(res => {
+    const m = $('edModal'), bg = $('mbg'), inp = $('edPw'), err = $('edErr');
+    m.classList.add('show'); bg.classList.add('show'); err.textContent = ''; inp.value = ''; setTimeout(() => inp.focus(), 30);
+    const done = v => { m.classList.remove('show'); bg.classList.remove('show'); $('edOk').onclick = null; inp.onkeydown = null; m.querySelector('[data-close]').onclick = null; res(v); };
+    const go = async () => {
+      const c = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'pixx-agent-editor' } });
+      const { error } = await c.auth.signInWithPassword({ email: TEAM_EMAIL, password: inp.value });
+      if (error) { err.textContent = /invalid/i.test(error.message) ? '비밀번호가 틀렸어요' : '로그인 실패: ' + error.message; inp.select(); return; }
+      done(c);
+    };
+    $('edOk').onclick = go; inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); if (e.key === 'Escape') done(null); };
+    m.querySelector('[data-close]').onclick = () => done(null);
+  });
+}
+async function decide(f, status) {
+  if (!f || f.status === status) return;
+  if (!ed) { ed = await askEdit(); if (!ed) return; $('edBtn').classList.remove('hide'); }
+  const { error } = await ed.from('agent_finding').update({ status, decided_by: '편집 모드 (에이전트 화면)', decided_at: new Date().toISOString() }).eq('id', f.id);
+  if (error) { toast('저장 실패: ' + error.message, true); return; }
+  f.status = status;
+  toast(status === 'approved' ? '승인됨 — 발행 단계에서 반영돼요' : '보류함');
+  renderAll(); if (curTft) openObj(curTft, true);
+}
+$('edBtn').onclick = async () => { await ed?.auth.signOut(); ed = null; $('edBtn').classList.add('hide'); toast('편집 로그인 껐어요'); };
+
+// ── TFT 객체 화면 ──
+async function resolveTft(q) {
+  q = q.trim().toUpperCase(); if (!q) return null;
+  if (/^\d{2}[A-Z]\d{2,5}$/.test(q)) { const { data } = await sb.from('production').select('tft_sn').eq('prod_no', q).limit(1); if (data?.[0]?.tft_sn) return data[0].tft_sn.trim().toUpperCase(); }
+  const { data: dm } = await sb.from('tft_match').select('tft_sn').eq('detector_sn', q).limit(1); if (dm?.[0]?.tft_sn) return dm[0].tft_sn.trim().toUpperCase();
+  for (const t of ['production', 'tft_match', 'server_tft']) { const { data } = await sb.from(t).select('tft_sn').ilike('tft_sn', q + '%').limit(1); if (data?.[0]?.tft_sn) return data[0].tft_sn.trim().toUpperCase(); }
+  return null;
+}
+async function openObj(q, keep) {
+  const tft = await resolveTft(q);
+  if (!tft) { toast('찾는 객체가 없어요: ' + q, true); return; }
+  curTft = tft;
+  const [p, m, s] = await Promise.all([
+    sb.from('production').select('*').ilike('tft_sn', tft), sb.from('tft_match').select('*').ilike('tft_sn', tft).order('ship_date'),
+    sb.from('server_tft').select('*').eq('tft_sn', tft)]);
+  const P = p.data?.[0], M = m.data || [], S = s.data?.[0], src = (S?.sources || '').split(',').filter(Boolean);
+  const F = D.finds.filter(x => (x.tft_sn || '').toUpperCase() === tft);
+  const path = S?.sample_path || '', dark = src.includes('크린룸') || /_크린룸/.test(path);
+  const tl = [
+    [src.includes('자재'), '', '자재 출고', '서버 폴더', src.includes('자재') ? '자재 출고 이력 폴더에 TFT 있음' : '자재 출고 이력 폴더에서 못 찾음'],
+    [dark, '', '다크 촬영', '크린룸 폴더', dark ? '크린룸 단계 폴더(_크린룸) 기록 있음' : '크린룸 기록 못 찾음'],
+    [!!P, P ? md(P.completed_date) || '완료일 없음' : '', '조립 · 대장', 'Assembly Pilot · 대장', P ? `생산번호 ${P.prod_no} · ${P.model_name || '모델명 없음'} · 대장 등록 ${md(P.created_at)}${P.worker ? ' · ' + P.worker : ''}` : '조립관리대장 줄 없음'],
+    [src.includes('조립공정'), '', '조립공정 폴더', '서버 폴더', src.includes('조립공정') ? '조립공정 현황 폴더에 있음' : '조립공정 폴더 기록 없음'],
+    [M.length > 0 || src.includes('출하공정'), M.length ? md(M[M.length - 1].ship_date) : '', '출하', '출하 폴더 · TFT 매칭', M.length ? M.map(x => `${x.ship_date} 디텍터 ${x.detector_sn}${x.note ? ' (' + x.note + ')' : ''}`).join(' / ') : (src.includes('출하공정') ? '출하공정 폴더에 있음' : '출하 기록 없음')],
+  ];
+  const fix = F.map(f => `<div class="fix ${f.status === 'approved' ? 'done' : ''}"><div class="h">${f.status === 'approved' ? '✓ 승인됨 — ' : '⚠ '}${esc(f.title)}</div>${f.draft ? `<div class="d">${esc(f.draft)}</div>` : ''}${f.status !== 'approved' ? `<div class="btns" style="max-width:320px"><button data-id="${f.id}" data-d="held" ${f.status === 'held' ? 'disabled' : ''}>보류</button><button class="ok" data-id="${f.id}" data-d="approved">승인</button></div>` : ''}</div>`).join('');
+  const props = [['현재 단계', M.length ? '출하' : P ? '조립 완료' : src.includes('조립공정') ? '조립 중' : dark ? '크린룸' : src.includes('자재') ? '자재' : '-'],
+    ['완료일', P?.completed_date || '-'], ['F/W · MICOM', P ? `${P.detector_fw || '-'} · ${P.micom_ver || '-'}` : '-'], ['AI 점검', F.filter(x => x.status !== 'approved').length ? `확인 ${F.filter(x => x.status !== 'approved').length}건` : '이상 없음']];
+  const links = [['디텍터', M[M.length - 1]?.detector_sn, '출하 매칭'], ['CPU', P?.cpu_sn, '대장'], ['MAIN BOARD', P?.main_board_sn, P?.main_board_ver ? 'Board Ver ' + P.main_board_ver : '대장'],
+    ['Scintillator', P?.scintillator, '대장'], ['AED', P?.aed_sn, '대장'], ['서버 폴더', src.join(' · ') || '-', path.split(/[\\/]/).slice(-1)[0] || '']];
+  $('drawer').innerHTML = `<div class="dtop"><span class="otype">◆ TFT 객체</span><button class="hbtn" id="dClose">닫기 Esc</button></div>
+    <div class="oname mono">${esc(tft)}</div><div class="osub">${esc(P?.model_name || '')}${P ? ' · 생산번호 <b>' + esc(P.prod_no) + '</b>' : ''} · 데이터 소스 ${[src.length > 0, !!P, M.length > 0].filter(Boolean).length + (F.length ? 1 : 0)}곳에서 자동 연결</div>
+    <div class="props">${props.map(([a, b]) => `<div><p>${a}</p><b style="${a === 'AI 점검' && b !== '이상 없음' ? 'color:var(--a)' : ''}">${esc(b)}</b></div>`).join('')}</div>
+    ${fix}
+    <div class="tabs"><button class="on" data-t="tl">이력 타임라인</button><button data-t="lk">연결된 객체</button><button data-t="raw">원본 기록</button></div>
+    <div class="tl" id="t-tl">${tl.map(([on, d, w, s2, b]) => `<div class="te ${on ? '' : 'off'}"><div class="h"><span class="d">${esc(d)}</span><span class="w">${w}</span><span class="src">${s2}</span></div><div class="b">${esc(b)}</div></div>`).join('')}
+      ${F.map(f => `<div class="te flag"><div class="h"><span class="d">${md(f.first_seen)}</span><span class="w">AI 점검</span><span class="src">에이전트</span></div><div class="b">${esc(f.title)} · ${ST[f.status]}</div></div>`).join('')}
+      <div class="te next"><div class="h"><span class="d">이후</span><span class="w" style="color:var(--t3)">필드 · RMA</span><span class="src">연구소 시스템</span></div><div class="b">출고 이후 이력은 연구소 통합 이력 시스템과 연결 예정</div></div></div>
+    <div class="links hide" id="t-lk">${links.map(([a, b, c]) => `<div class="lk"><p>${a}</p><b class="mono">${esc(b || '-')}</b><small>${esc(c)}</small></div>`).join('')}</div>
+    <div class="raw hide" id="t-raw">${esc(JSON.stringify({ 조립관리대장: P || null, 출하_매칭: M, 서버_폴더: S || null }, null, 2))}</div>`;
+  $('dClose').onclick = closeAll;
+  $('drawer').querySelectorAll('.tabs button').forEach(b => b.onclick = () => { $('drawer').querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); ['tl', 'lk', 'raw'].forEach(t => $('t-' + t).classList.toggle('hide', t !== b.dataset.t)); });
+  $('drawer').querySelectorAll('.fix [data-d]').forEach(b => b.onclick = () => decide(D.finds.find(x => x.id === +b.dataset.id), b.dataset.d));
+  if (!keep) $('drawer').scrollTop = 0;
+  $('drawer').classList.add('on'); $('scrim').classList.add('on');
+}
+function closeAll() { curTft = null; $('drawer').classList.remove('on'); $('scrim').classList.remove('on'); document.querySelectorAll('.modal.show').forEach(m => m.classList.remove('show')); $('mbg').classList.remove('show'); }
+$('scrim').onclick = closeAll; $('mbg').onclick = closeAll;
+document.querySelectorAll('#briefModal [data-close]').forEach(b => b.onclick = closeAll);
+
+$('briefBtn').onclick = () => {
+  const day = D.daily[0], txt = day?.flow?.['브리핑'];
+  $('briefTxt').textContent = txt || '아직 오늘 브리핑이 없어요 (매일 17:50 자동 작성)';
+  $('briefModal').classList.add('show'); $('mbg').classList.add('show');
+};
+$('briefCopy').onclick = async () => { try { await navigator.clipboard.writeText($('briefTxt').textContent); toast('✓ 복사됨 — 카톡에 붙여넣기'); } catch (e) { toast('복사 실패 — 직접 선택해서 복사하세요', true); } };
+
+$('q').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.value.trim()) openObj(e.target.value); if (e.key === 'Escape') e.target.blur(); });
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'Escape') return closeAll();
+  if (e.key === '/') { e.preventDefault(); return $('q').focus(); }
+  const q = queue();
+  if (e.key === 'ArrowDown') { sel = Math.min(q.length - 1, sel + 1); renderQueue(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); renderQueue(); e.preventDefault(); }
+  else if (e.key === 'a' || e.key === 'A') decide(q[sel], 'approved');
+  else if (e.key === 'h' || e.key === 'H') decide(q[sel], 'held');
+  else if (e.key === 'Enter' && q[sel]?.tft_sn) openObj(q[sel].tft_sn);
+});
+
+function renderAll() { renderTop(); renderFlow(); renderTfts(); renderAgents(); renderQueue(); }
+
+(async () => {
+  try {
+    await ensureViewAccess();
+    await load();
+    renderAll();
+    const t = new URLSearchParams(location.search).get('tft'); if (t) openObj(t);
+  } catch (e) {
+    $('live').className = 'live stale'; $('live').querySelector('span').textContent = '불러오기 실패';
+    $('queue').innerHTML = `<div class="empty">데이터를 불러오지 못했어요<br><span class="mono">${esc(e.message || e)}</span></div>`;
+  }
+})();
+</script>
+</body>
+</html>

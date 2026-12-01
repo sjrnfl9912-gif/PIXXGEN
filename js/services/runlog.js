@@ -10,6 +10,7 @@ const JOBS = [
   { key: 'tft-sync', label: '17:10 TFT 매칭', due: '17:20' },
   { key: 'backup', label: '17:30 서버 백업', due: '17:40' },
   { key: 'ai-check', label: '17:45 AI 점검', due: '17:55', ai: true },
+  { key: 'agent', label: '17:50 제조 에이전트', due: '18:00', ai: true },
 ];
 
 const pad = n => String(n).padStart(2, '0');

@@ -56,6 +56,7 @@
           <div class="more-menu" role="menu">
             <button role="menuitem" id="helpBtn">❓ 사용법</button>
             <button role="menuitem" id="changelogBtn">🆕 업데이트 내역</button>
+            <button role="menuitem" id="agentBtn" onclick="location.href='agent.html'">🤖 제조 에이전트</button>
             <hr>
             <button role="menuitem" id="manualRunBtn">⚡ 수동 실행</button>
             <button role="menuitem" id="backupBtn">📥 백업</button>
@@ -546,6 +547,13 @@
           <!-- ▼ 새 항목은 이 아래에 추가 -->
 
           <div class="cl-entry">
+            <div class="cl-date">2026-12-01</div>
+            <ul class="cl-list">
+              <li><b>🤖 제조 에이전트 화면</b> — 「⋯ 더보기 → 🤖 제조 에이전트」. 매일 17:50 에이전트가 자재 출고 이력 · 크린룸 · 조립관리대장 · 출하 폴더 기록을 TFT 한 장 기준으로 묶어 단계 사이 안 맞는 곳(예: 대장엔 완료인데 폴더는 아직 크린룸)을 찾고, AI가 건마다 조치 초안과 팀장 브리핑을 씁니다. 승인 큐에서 승인 · 보류(편집 비밀번호), TFT · 생산번호 · 디텍터 S/N으로 검색하면 그 TFT의 단계별 이력이 한 화면에 나옵니다.</li>
+            </ul>
+          </div>
+
+          <div class="cl-entry">
             <div class="cl-date">2026-11-27</div>
             <ul class="cl-list">
               <li><b>🖨 PCB 불량 딱지 인쇄</b> — PCB 불량 목록 왼쪽 체크로 여러 건을 고르고 「🖨 딱지 인쇄」를 누르면 A4 한 장에 8개씩 딱지가 나옵니다(라벨 번호·불량 내용·버전·S/N·메모·등록). 잘라서 붙이면 받는 사람이 무슨 불량인지 바로 알 수 있고, QR을 찍으면 그 건의 사진·연구소 메모 화면이 열립니다.</li>
@@ -788,6 +796,6 @@
   <button class="fab-bottom" id="fabBottom" title="맨 아래로">⬇</button>
 
   <!-- Scripts -->
-  <script type="module" src="js/main.js?v=20261127c"></script>
+  <script type="module" src="js/main.js?v=20261201a"></script>
 </body>
 </html>
