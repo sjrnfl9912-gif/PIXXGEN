@@ -198,8 +198,9 @@ const pad = n => String(n).padStart(2, '0');
 const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
 const md = s => s ? s.slice(5, 10).replace('-', '.') : '';
 const RULE = {
-  ledger_ahead: ['대장이 폴더보다 앞섬', 1], ledger_no_issue: ['자재 출고 이력 없음', 1], asm_no_ledger: ['조립 폴더는 있는데 대장 없음', 1],
+  ledger_ahead: ['대장이 폴더보다 앞섬', 1], ledger_no_issue: ['자재 출고 이력 없음', 1], asm_no_ledger: ['조립 완료 이름인데 대장 없음', 1],
   ledger_blank: ['대장 빈 칸', 2], part_dup: ['부품 S/N 중복', 2],
+  asm_stuck: ['조립 폴더에 오래 머묾', 3], insp_no_ledger: ['검사대기인데 대장 없음', 3],
   stale_wip: ['완료 후 출하 흔적 없음', 3], ship_no_ledger: ['출하됐는데 대장 없음', 3], folder_issue: ['출하 폴더 이름', 4],
 };
 const rname = r => (RULE[r] || [r])[0];
@@ -261,7 +262,7 @@ function renderFlow() {
 
 function stages(f) {
   const ev = f.evidence || {}, sv = ev['서버 단계'] || [];
-  return [sv.includes('자재'), sv.includes('크린룸'), !!(ev['생산번호'] || ev['완료일']) || ['ledger_ahead', 'stale_wip', 'ledger_blank', 'ledger_no_issue', 'part_dup'].includes(f.rule), sv.includes('출하공정') || !!ev['출하일']];
+  return [sv.includes('자재'), sv.includes('크린룸'), !!(ev['생산번호'] || ev['완료일']) || ['ledger_ahead', 'stale_wip', 'asm_stuck', 'ledger_blank', 'ledger_no_issue', 'part_dup'].includes(f.rule), sv.includes('출하공정') || !!ev['출하일']];
 }
 function renderTfts() {
   const m = new Map();
