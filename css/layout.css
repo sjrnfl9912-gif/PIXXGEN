@@ -200,3 +200,10 @@
 .chip-group {
   display: contents;
 }
+
+/* 화면 전환 (출하 관리 ↔ 제조 에이전트) — agent.html 상단 바와 같은 두 칸 */
+.appnav { display: flex; align-items: stretch; height: 46px; margin-left: 22px; margin-right: auto; }
+.appnav a { display: flex; align-items: center; padding: 0 14px; color: #94a3b8; text-decoration: none; font-size: 13.5px; font-weight: 700; border-bottom: 3px solid transparent; }
+.appnav a:hover { color: #e2e8f0; }
+.appnav a.on { color: #fff; border-bottom-color: #fff; }
+@media (max-width: 640px) { .appnav { margin-left: 8px; } .appnav a { padding: 0 8px; font-size: 12px; } }

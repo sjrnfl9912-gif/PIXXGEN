@@ -4,256 +4,204 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PIXX 제조 에이전트</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-:root{--ink:#0b0b0c;--t2:#4b5563;--t3:#9ca3af;--line:#e5e7eb;--bg:#fafafa;--soft:#f3f4f6;--ok:#16a34a;--warn:#d97706;--warnbg:#fef3c7;--bad:#dc2626}
+:root{--ink:#111318;--t2:#454b57;--t3:#8a909c;--line:#e6e8ec;--bg:#f6f7f9;--soft:#f0f2f5;--sel:#eef2ff;
+  --in:#7c3aed;--inbg:#f3edff;--asm:#15803d;--asmbg:#e8f7ee;--ship:#1d4ed8;--shipbg:#e8effe;--rma:#c2410c;--rmabg:#fff0e6;--swap:#a16207;--swapbg:#fef7e0;
+  --bad:#dc2626;--badbg:#fdecec;--ok:#15803d;--okbg:#e8f7ee;--warn:#c2410c;--warnbg:#fff0e6}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Malgun Gothic",system-ui,sans-serif;font-size:13px}
-button{font-family:inherit}
-.mono{font-family:Consolas,"D2Coding",monospace}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Malgun Gothic",system-ui,sans-serif;font-size:14px;line-height:1.55;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;color:inherit}
+a{color:inherit;text-decoration:none}
+.mono{font-family:"JetBrains Mono",Consolas,"D2Coding",monospace;letter-spacing:-.2px}
 .hide{display:none!important}
-.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
-aside{background:#fff;border-right:1px solid var(--line);padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
-.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}
-.brand i{width:22px;height:22px;border-radius:6px;background:var(--ink);position:relative;display:inline-block;flex:none}
-.brand i:after{content:"";position:absolute;inset:6px;border:2px solid #fff;border-radius:50%}
-.brand small{display:block;font-weight:500;font-size:10px;color:var(--t3)}
-nav p{margin:16px 0 4px;font-size:10.5px;color:var(--t3);font-weight:700}
-nav a{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;color:var(--t2);text-decoration:none;font-size:12.5px;cursor:pointer}
-nav a:hover{background:var(--soft)}nav a.on{background:var(--soft);color:var(--ink);font-weight:700}
-nav a .n{margin-left:auto;font-size:10px;background:var(--ink);color:#fff;border-radius:9px;padding:0 6px}
-.n.w{background:var(--warn)!important}.n.b{background:var(--bad)!important}.n.z{background:#d1d5db!important}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;flex:none}
-.dot.w{background:var(--warn)}.dot.b{background:var(--bad)}.dot.g{background:#d1d5db}
-main{padding:22px 28px 36px;min-width:0}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
-h1{margin:0;font-size:21px}.sub{color:var(--t2);margin-top:4px}.sub em{font-style:normal;color:var(--t3);font-size:11px}
-.acts{display:flex;gap:8px;flex-wrap:wrap}
-.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px;font-size:12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink)}
-.btn:hover{border-color:var(--t3)}.btn.dark{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
-.stats{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid var(--line);border-radius:12px;background:#fff;margin:18px 0}
-.stats div{padding:12px 16px;border-left:1px solid var(--line);min-width:0}.stats div:first-child{border-left:0}
-.stats p{margin:0;color:var(--t3);font-size:11px}.stats b{display:block;font-size:23px;margin:2px 0}.stats span{color:var(--t3);font-size:10.5px}
-.pipe{display:grid;grid-template-columns:1.1fr 30px 1.15fr 30px .85fr;align-items:stretch}
-.arrow{display:flex;align-items:center;justify-content:center;color:var(--t3)}
-.arrow:before{content:"";flex:1;border-top:1.5px dashed #cbd5e1}
-.arrow span{width:20px;height:20px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;background:#fff;font-size:11px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.card.hi{border:1.5px solid var(--ink)}
-.ch{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.ch h2{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
-.ch h2 i{font-style:normal;width:20px;height:20px;border:1px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-size:11px}
-.pill{font-size:10.5px;border:1px solid var(--line);border-radius:99px;padding:2px 8px;color:var(--t2);white-space:nowrap}
-.pill.need{border-color:var(--ink);color:var(--ink);font-weight:700}
-.cd{color:var(--t2);font-size:11.5px;margin-top:-4px;line-height:1.5}
-.ag{border:1px solid var(--line);border-radius:10px;padding:9px 10px;cursor:pointer;margin-bottom:8px}
-.ag:hover{border-color:var(--t3)}.ag.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
-.ag .h{display:flex;align-items:center;gap:8px}
-.ag .h b{font-size:12.5px}.ag .h small{color:var(--t3);font-size:10.5px}
-.ag .h .c{margin-left:auto;font-weight:800;font-size:13px}.c.w{color:var(--warn)}.c.z{color:var(--t3);font-weight:600}
-.ag .src{font-size:10.5px;color:var(--t3);margin:3px 0 5px 15px;line-height:1.45}
-.dots{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin-left:15px;max-width:240px}
-.dots b{height:6px;width:6px;border-radius:50%;background:#e5e7eb}.dots b.f{background:var(--ink)}.dots b.x{background:var(--bad)}
-.ag ul{margin:6px 0 0 15px;padding:0;list-style:none;font-size:11.5px;color:var(--t2)}
-.ag ul li{display:flex;justify-content:space-between;gap:8px;padding:1px 0}.ag ul li span:last-child{font-weight:700;color:var(--ink);white-space:nowrap}
-.tagx{font-size:9.5px;color:var(--warn);border:1px solid #fcd34d;background:#fffbeb;border-radius:4px;padding:0 4px}
-.tagb{font-size:9.5px;color:var(--bad);border:1px solid #fca5a5;background:#fef2f2;border-radius:4px;padding:0 4px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.qtabs{display:flex;gap:4px;flex-wrap:wrap}
-.qtabs button{border:1px solid var(--line);background:#fff;color:var(--t2);border-radius:99px;padding:3px 10px;font-size:11.5px;cursor:pointer}
-.qtabs button.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
-.qlist{display:flex;flex-direction:column;gap:8px;max-height:680px;overflow:auto;padding-right:2px}
-.draft{border:1px solid var(--line);border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:6px}
-.draft .k{display:flex;gap:6px;align-items:center;font-size:10.5px;color:var(--t3);flex-wrap:wrap}
-.draft .k b{font-size:10px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--t2)}
-.draft .k .t{color:var(--ink);font-weight:700}.draft .k a{color:#2563eb;cursor:pointer;text-decoration:underline;font-weight:700}
-.draft .k .d{margin-left:auto}
-.draft .ttl{font-size:12px;font-weight:700}
-.draft p{margin:0;font-size:12px;line-height:1.5;white-space:pre-wrap;color:var(--t2)}
-.draft details{font-size:11px;color:var(--t3)}.draft details div{margin-top:4px;line-height:1.6;color:var(--t2)}
-.draft .row{display:flex;gap:6px;justify-content:flex-end;align-items:center}
-.draft .msg{font-size:11px;margin-right:auto}
-.mini{font-size:11px;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer}
-.mini.ok{background:var(--ink);color:#fff;border-color:var(--ink)}
-.mini:disabled{opacity:.35;cursor:default}
-.empty{color:var(--t3);text-align:center;padding:26px 0;line-height:1.7}
-.li{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid var(--line);font-size:12px}
-.li:first-child{border-top:0}
-.li .ic{width:24px;height:24px;border-radius:6px;background:var(--soft);display:grid;place-items:center;font-size:12px;flex:none}
-.li .v{margin-left:auto;font-weight:800;white-space:nowrap;text-align:right}.li .v small{font-weight:500;color:var(--t3);margin-left:3px}
-.li .v.b{color:var(--bad)}.li .sm{display:block;font-size:10.5px;color:var(--t3)}.li .mini{white-space:nowrap;margin-left:4px}
-.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.week div{text-align:center;font-size:10px;color:var(--t3)}
-.week i{display:flex;flex-direction:column;gap:3px;align-items:center;margin-top:4px;min-height:34px;justify-content:flex-end}
-.week i b{width:16px;height:5px;border-radius:2px;background:var(--ink)}.week i b.r{background:var(--ok)}
-.week .td{border:1.5px solid var(--ink);border-radius:8px;color:var(--ink);font-weight:700;padding-bottom:4px}
-.legend{font-size:10.5px;color:var(--t3)}
-.foot{font-size:10.5px;color:var(--t3);margin-top:auto;line-height:1.5}
-.loop{display:flex;justify-content:center;margin:0 0 6px;position:relative;height:48px}
-.loop:before{content:"";position:absolute;left:17%;right:15%;top:0;height:24px;border:1.5px dashed #cbd5e1;border-top:0;border-radius:0 0 14px 14px}
-.loop span{position:relative;top:12px;background:var(--ink);color:#fff;border-radius:99px;padding:6px 14px;font-size:11.5px;font-weight:700;height:fit-content}
-.bottom{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-top:10px}
-svg text{font-family:inherit}
-.search{display:flex;gap:8px}
-.search input{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:12.5px}
-.search input:focus{outline:none;border-color:var(--ink)}
-.sum{font-size:12.5px;line-height:1.7;background:var(--soft);border-radius:10px;padding:12px 14px}
-.sum .w{color:var(--warn);font-weight:700}
-.tl{margin:0;padding:0;list-style:none;font-size:12px}
-.tl li{display:grid;grid-template-columns:52px 1fr auto;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
-.tl li:first-child{border-top:0}.tl .d{color:var(--t3)}.tl .s{color:var(--t3);font-size:10.5px;text-align:right}
-.tl li.off{color:var(--t3)}.tl li.w{color:var(--warn)}
-.note{font-size:10.5px;color:var(--t3);text-align:right;margin-top:14px}
-.mbg{position:fixed;inset:0;background:rgba(15,23,42,.35);opacity:0;pointer-events:none;transition:.2s;z-index:7}
-.mbg.show{opacity:1;pointer-events:auto}
-.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);width:min(460px,92vw);background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;opacity:0;pointer-events:none;transition:.2s;z-index:8;box-shadow:0 20px 50px rgba(0,0,0,.15)}
-.modal.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
-.modal h3{margin:0 0 6px;font-size:15px}.modal p{color:var(--t2);font-size:12px;line-height:1.6;margin:0 0 10px}
-.modal pre{margin:8px 0 12px;white-space:pre-wrap;font-family:inherit;font-size:12.5px;line-height:1.65;background:var(--soft);border-radius:8px;padding:12px;max-height:50vh;overflow:auto}
-.modal input{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;margin-bottom:6px}
-.err{color:var(--bad);font-size:12px;min-height:16px;margin-bottom:6px}
-.mrow{display:flex;gap:8px;justify-content:flex-end}
-#viewGateBg{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:20}
-#viewGateBg.show{display:flex}
-#viewGateBg .box{width:min(380px,92vw);background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
-#viewGateBg h3{margin:0 0 6px}#viewGateBg p{color:var(--t2);font-size:12px;line-height:1.6}
-#viewGateBg input{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;margin:6px 0}
-#viewGateErr{color:var(--bad);font-size:12px;min-height:16px}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:700;padding:8px 16px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
-.toast.on{opacity:1}.toast.bad{background:var(--bad)}
-
-/* ── LIVE · 다시 보기 ── */
-.liveb{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:6px 12px;font-weight:800;font-size:12px;background:#fee2e2;color:var(--bad)}
-.liveb i{width:8px;height:8px;border-radius:50%;background:var(--bad);animation:lpulse 1.2s infinite}
-.liveb.done{background:#dcfce7;color:var(--ok)}.liveb.done i{background:var(--ok);animation:none}
-.liveb.idle{background:var(--soft);color:var(--t2)}.liveb.idle i{background:var(--t3);animation:none}
-.liveb.err{background:#fee2e2;color:var(--bad)}.liveb.err i{animation:none}
-@keyframes lpulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.5)}70%{box-shadow:0 0 0 9px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
-.btn.sp.on{border-color:var(--ink);font-weight:700}
-.runstrip{display:flex;gap:10px;align-items:center;margin:-6px 0 14px;flex-wrap:wrap}
-.pcchip{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-size:12px;display:flex;align-items:center;gap:8px}
-.pcchip.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset;font-weight:700}
-.pcchip.fut{border-style:dashed;color:var(--t3)}
-.pcchip .bar{width:90px;height:3px;border-radius:2px;background:var(--soft);overflow:hidden}.pcchip .bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .4s}
-.runmeta{font-size:11px;color:var(--t3);margin-left:auto}
-.card.lact{border-color:var(--ink);box-shadow:0 8px 28px rgba(0,0,0,.08);transition:.3s}
-.ag.lwait{opacity:.55}.ag.lwait .c{color:var(--t3)!important}
-.ag.lrun{border-color:var(--ink);background:#fcfcfc;opacity:1}
-.ag.lrun .h b:after{content:"";display:inline-block;width:9px;height:9px;margin-left:6px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:lsp .8s linear infinite;vertical-align:-1px}
-@keyframes lsp{to{transform:rotate(360deg)}}
-.ag.lok{border-color:#86efac;opacity:1}.ag.lerr{border-color:var(--bad);opacity:1}
-.arrow{position:relative}
-.arrow .fd{position:absolute;left:0;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--ink);animation:lflow .9s linear forwards;opacity:0}
-@keyframes lflow{0%{transform:translateX(0);opacity:0}20%{opacity:1}100%{transform:translateX(26px);opacity:0}}
-.draft.lnew{border-color:var(--ink);animation:lin .45s ease both}
-@keyframes lin{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
-.draft .cur{display:inline-block;width:6px;height:13px;background:var(--ink);vertical-align:-2px;animation:lblink .8s steps(2) infinite}
-@keyframes lblink{50%{opacity:0}}
-.li.lflash .ic{background:var(--ink);color:#fff;transform:scale(1.12);transition:.25s}
-.resx{margin-top:8px;border:1px dashed #86efac;background:#f0fdf4;border-radius:10px;padding:9px 10px;font-size:12px;color:#166534;animation:lin .45s ease both}
-.livewrap{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin:4px 0 16px}
-.stream{height:220px;overflow:hidden;font-family:Consolas,"D2Coding",monospace;font-size:11.5px;line-height:1.75;background:#0b0b0c;color:#d1d5db;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;justify-content:flex-end}
-.stream div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:lin .25s ease both}
-.stream .t{color:#6b7280}.stream .ok{color:#4ade80}.stream .warn{color:#fbbf24}.stream .info{color:#60a5fa}.stream .error{color:#f87171}
-.tlx{position:relative;margin:14px 8px 30px}
-.tlx .rail{height:6px;border-radius:3px;background:var(--soft);position:relative}
-.tlx .fill{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:3px;width:0;transition:width .5s}
-.tlx .mk{position:absolute;top:-5px;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--line);transform:translateX(-50%);transition:.3s}
+/* 상단 공통 바 */
+.top{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:4px;padding:0 18px;flex:none}
+.top .logo{font-weight:900;font-size:16px;margin-right:18px}
+.top .app{height:56px;display:flex;align-items:center;gap:7px;padding:0 14px;font-weight:700;color:var(--t3);border-bottom:3px solid transparent;font-size:15px}
+.top .app:hover{color:var(--t2)}.top .app.on{color:var(--ink);border-bottom-color:var(--ink)}
+.top .app .b{background:var(--bad);color:#fff;border-radius:99px;font-size:11px;padding:0 7px;font-weight:800;line-height:18px}
+.top .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:#c9cdd4}.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
+.liveb{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 13px;font-size:13px;font-weight:700}
+.liveb i{width:8px;height:8px;border-radius:50%;background:var(--t3)}
+.liveb.done i{background:var(--ok)}.liveb.err{color:var(--bad);border-color:#f3b4b4}.liveb.err i{background:var(--bad)}
+.liveb.run{background:var(--ink);color:#fff;border-color:var(--ink)}.liveb.run i{background:#4ade80;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+/* 3단 */
+.b3{flex:1;min-height:0;display:flex}
+.L{width:390px;flex:none;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.M{flex:1;min-width:0;overflow:auto;padding:24px 28px 40px}
+.R{width:350px;flex:none;background:#fff;border-left:1px solid var(--line);overflow:auto}
+.lh{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px}
+.seg button{flex:1;border:0;background:none;padding:7px 6px;border-radius:8px;font-weight:700;color:var(--t2)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.seg button b{color:var(--bad)}
+.search{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:11px;padding:0 12px;height:42px;margin-top:10px}
+.search input{border:0;outline:0;flex:1;font:inherit;font-size:14.5px;background:none;min-width:0}
+.search:focus-within{border-color:var(--ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 11px;font-size:12.5px;color:var(--t2)}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
+.chips button.ag.on{background:var(--warn);border-color:var(--warn)}
+.lcnt{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--t2);font-size:13px}
+.lcnt b{color:var(--ink)}
+.rows{flex:1;overflow:auto;min-height:0}
+.r1{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer;border-left:4px solid transparent}
+.r1:hover{background:#fafbfc}.r1.sel{background:var(--sel)}
+.r1 .sn{font-weight:800;font-size:14.5px}.r1 .sub{color:var(--t2);font-size:13px}
+.r1 .rt{text-align:right;font-size:12.5px;color:var(--t2);white-space:nowrap}
+.r1.f-open{border-left-color:var(--warn)}.r1.f-held{border-left-color:var(--t3)}.r1.f-approved,.r1.f-published{border-left-color:var(--ship)}.r1.f-resolved{border-left-color:var(--ok)}
+.r1 .tt{grid-column:1/-1;font-size:14px;font-weight:600}
+.more{text-align:center;color:var(--t3);font-size:12.5px;padding:14px}
+.empty{color:var(--t3);text-align:center;padding:40px 16px;line-height:1.8}
+/* 단계 pill · 막대 */
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:7px;padding:1px 9px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.k-in{background:var(--inbg);color:var(--in)}.k-asm{background:var(--asmbg);color:var(--asm)}.k-ship{background:var(--shipbg);color:var(--ship)}
+.k-rma{background:var(--rmabg);color:var(--rma)}.k-swap{background:var(--swapbg);color:var(--swap)}.k-ag{background:var(--warnbg);color:var(--warn)}.k-bad{background:var(--badbg);color:var(--bad)}
+.k-gray{background:var(--soft);color:var(--t2)}.k-ok{background:var(--okbg);color:var(--ok)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 22px;min-width:0}
+.card + .card{margin-top:16px}
+.oh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.oname{font-size:26px;font-weight:900;word-break:break-all}
+.osub{color:var(--t2);margin:2px 0 14px;font-size:14.5px}
+.steps{display:flex;align-items:flex-start}
+.st{flex:1;position:relative;text-align:center;font-size:13px;min-width:0}
+.st:before{content:"";position:absolute;top:13px;left:-50%;right:50%;height:3px;background:var(--line)}
+.st:first-child:before{display:none}.st.done:before{background:#c7ccd4}
+.st .c{width:28px;height:28px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;position:relative;background:#fff;border:2px solid var(--line);color:var(--t3)}
+.st.done .c{border:0;color:#fff}
+.st .n{font-weight:800}.st .dt{color:var(--t2);font-size:12.5px}.st .x{color:var(--t3);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.h3{font-size:16px;font-weight:900;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.h3 .ex,.ex{font-size:12px;color:var(--t3);font-weight:500}
+.ev{display:grid;grid-template-columns:100px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.ev:first-child{border-top:0}
+.ev .when{font-weight:800}
+.ev .ttl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;font-weight:800}
+.ev .src{margin-left:auto;font-size:11.5px;color:var(--t3);font-weight:500}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr);gap:4px 14px;margin:8px 0 0;font-size:13.5px}
+.kv.one{grid-template-columns:max-content minmax(0,1fr)}
+.kv dt{color:var(--t3)}.kv dd{margin:0;font-weight:600;word-break:break-all}
+.quote{margin-top:8px;background:var(--soft);border-radius:8px;padding:9px 12px;font-size:13.5px;color:var(--t2);line-height:1.65;white-space:pre-wrap;word-break:break-all}
+.quote b{color:var(--ink)}
+.lk{color:var(--ship);font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+/* 오른쪽 */
+.rs{padding:18px 20px;border-bottom:1px solid var(--line)}
+.lrow{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.lrow:first-of-type{border-top:0}
+.agr{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:9px 6px;margin:0 -6px;border-radius:9px;cursor:pointer}
+.agr:hover{background:var(--soft)}.agr.on{background:var(--warnbg)}
+.agr .i{font-size:17px;text-align:center}.agr .nm{font-weight:800}.agr .s{color:var(--t2);font-size:12.5px;line-height:1.4}
+.agr .v{font-size:18px;font-weight:900;text-align:right;white-space:nowrap}.agr .v.z{color:var(--t3);font-size:13.5px;font-weight:700}.agr .v.w{color:var(--warn)}.agr .v.b{color:var(--bad);font-size:13.5px}
+.agr.lrun{background:#f0f4ff}.agr.lrun .v{animation:pulse 1s infinite}.agr.lok{background:var(--okbg)}.agr.lerr{background:var(--badbg)}
+.pub{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.pub:first-of-type{border-top:0}.pub small{display:block;color:var(--t3);font-size:12px}.pub .v{font-weight:800;white-space:nowrap}.pub .v.b{color:var(--bad)}
+.mini{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 9px;font-size:12px;font-weight:700}
+.month{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.month div b{display:block;font-size:20px;font-weight:900}.month div span{font-size:12px;color:var(--t3)}
+.act{display:flex;gap:8px;margin-top:16px}
+.act .btn{flex:1;justify-content:center;padding:10px}.act .btn.pri{flex:2}
+.okline{margin-top:12px;font-weight:700;font-size:13.5px}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px;font-family:inherit;color:var(--t2);background:#fff}
+/* 실행 기록 서랍 */
+.dbg{position:fixed;inset:0;background:rgba(15,15,20,.3);opacity:0;pointer-events:none;transition:.2s;z-index:30}
+.dbg.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(600px,96vw);background:#fff;z-index:31;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;box-shadow:-10px 0 40px rgba(0,0,0,.12)}
+.drawer.on{transform:none}
+.dh{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dh h2{margin:0;font-size:18px;margin-right:auto}
+.dbody{flex:1;overflow:auto;padding:18px 20px}
+.pcchip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:700;margin:0 6px 8px 0}
+.pcchip.fut{border-style:dashed;color:var(--t3);font-weight:500}
+.pcchip .bar{width:70px;height:4px;background:var(--line);border-radius:4px;overflow:hidden}.pcchip .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+.tlx{position:relative;height:56px;margin:14px 14px 4px}
+.tlx .rail{position:absolute;left:0;right:0;top:9px;height:4px;background:var(--line);border-radius:4px}
+.tlx .fill{height:100%;width:0;background:var(--ink);border-radius:4px;transition:width .4s}
+.tlx .mk{position:absolute;top:3px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:3px solid var(--line);transition:.3s}
 .tlx .mk.on{border-color:var(--ink);background:var(--ink)}
-.tlx .ml{position:absolute;top:18px;transform:translateX(-50%);font-size:10.5px;color:var(--t3);white-space:nowrap}.tlx .ml.on{color:var(--ink);font-weight:700}
-.bign{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.bign div{border:1px solid var(--line);border-radius:10px;padding:9px 12px}.bign p{margin:0;font-size:11px;color:var(--t3)}.bign b{font-size:23px;font-variant-numeric:tabular-nums}
-@media (max-width:1250px){.livewrap{grid-template-columns:1fr}}
-@media (max-width:1250px){.pipe{grid-template-columns:1fr}.arrow{display:none}.bottom{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}}
-@media (max-width:800px){.app{grid-template-columns:1fr}aside{position:static;height:auto}}
+.tlx .ml{position:absolute;top:26px;transform:translateX(-50%);font-size:12px;color:var(--t3);white-space:nowrap}.tlx .ml.on{color:var(--ink);font-weight:800}
+.bign{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.bign div{background:var(--soft);border-radius:12px;padding:12px;text-align:center}.bign p{margin:0;font-size:12.5px;color:var(--t2)}.bign b{font-size:26px;font-weight:900}
+.stream{background:#0f1115;color:#e5e7eb;border-radius:12px;padding:12px 14px;font-family:Consolas,monospace;font-size:12.5px;line-height:1.75;min-height:220px;max-height:46vh;overflow:auto}
+.stream .t{color:#6b7280}.stream .info{color:#93c5fd}.stream .ok{color:#86efac}.stream .warn{color:#fcd34d}.stream .error{color:#fca5a5}
+/* 모달 */
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:40}.mbg.show{display:block}
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);background:#fff;border-radius:16px;padding:22px;display:none;z-index:41}
+.modal.show{display:block}.modal h3{margin:0 0 10px}.modal p{color:var(--t2);font-size:13.5px}
+.modal pre{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:14px;max-height:55vh;overflow:auto;font-family:inherit;font-size:14px;line-height:1.7}
+.modal input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
+.mrow{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:6px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:700;padding:10px 18px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;z-index:60}
+.toast.on{opacity:1}.toast.bad{background:var(--bad)}
+#viewGateBg{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:70}
+#viewGateBg.show{display:flex}
+#viewGateBg .box{width:min(400px,92vw);background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+#viewGateBg input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px;font:inherit;margin:8px 0}
+#viewGateErr{color:var(--bad);font-size:13px;min-height:18px}
+@media (max-width:1180px){.R{width:300px}.L{width:330px}}
+@media (max-width:960px){body{overflow:auto;height:auto}.b3{flex-direction:column}.L,.R{width:auto}.L .rows{max-height:55vh}.M{overflow:visible}.top{overflow-x:auto}.top .r .btn span{display:none}}
 </style>
 </head>
 <body>
-<div class="app">
-<aside>
-  <div class="brand"><i></i><div>PIXX 제조 에이전트<small>Manufacturing Ontology Agent</small></div></div>
-  <nav>
-    <p>화면</p>
-    <a href="./">← 출하 관리</a>
-    <a class="on" data-ag="all">⟳ 파이프라인</a>
-    <a data-st="open">✓ 승인함 <span class="n" id="navOpen">0</span></a>
-    <p>에이전트</p>
-    <div id="navAgents"></div>
-    <p>발행</p>
-    <a data-pub="req">📤 조치 요청 복사</a><a data-pub="brief">💬 팀장 브리핑 복사</a>
-    <a id="edNav" class="hide">✏️ 승인 로그인 끄기</a>
-  </nav>
-</aside>
-
-<main>
-  <div class="top">
-    <div><h1>에이전트 파이프라인</h1>
-      <div class="sub">에이전트가 공정 · 자재 · PCB · 시스템을 매일 감지 → AI 조치 초안 → 담당자 승인 → 발행 → 다음 날 재확인 <em>Detect → Act → Publish</em></div></div>
-    <div class="acts"><span class="liveb idle" id="liveBadge"><i></i><span>대기</span></span><span class="btn" id="live"><span class="dot g"></span><span>불러오는 중…</span></span><button class="btn dark" id="replayBtn">▶ 지난 실행 다시 보기</button><button class="btn sp on" data-sp="1">1×</button><button class="btn sp" data-sp="3">3×</button></div>
+<header class="top">
+  <span class="logo">PIXX</span>
+  <a class="app" href="./">📦 출하 관리</a>
+  <a class="app on" href="agent.html">🤖 제조 에이전트 <span class="b hide" id="navOpen">0</span></a>
+  <div class="r">
+    <button class="liveb idle" id="liveBtn" title="실행 기록 열기"><i></i><span>불러오는 중…</span></button>
+    <button class="btn" data-pub="req">📤<span> 조치 요청</span></button>
+    <button class="btn" data-pub="brief">💬<span> 제조본부 브리핑</span></button>
+    <button class="btn hide" id="edNav" title="승인 로그인 끄기">✏️<span> 승인 로그인 끄기</span></button>
   </div>
-  <div class="stats" id="stats"></div>
-  <div class="runstrip"><span class="pcchip on" id="pcHost">💻 실행 PC: -<span class="bar"><i id="pcBar"></i></span></span><span class="pcchip fut">🗄 사내 서버(NAS) — 허가 나면 이전 예정</span><span class="pcchip">⟳ 매일 17:30 자동 실행 · ✓ 승인 지점 2곳</span><span class="runmeta" id="runMeta"></span></div>
+</header>
 
-  <div class="pipe">
-    <section class="card">
-      <div class="ch"><h2><i>1</i>감지</h2><span class="pill">⟳ 자동 · 코드</span></div>
-      <div class="cd">에이전트마다 자기 데이터를 읽고 TFT · 부품 · 품목 코드로 엮어 봅니다 · 누르면 가운데가 그 에이전트 것만</div>
-      <div id="agents"></div>
-      <div class="foot" id="detFoot"></div>
-    </section>
-    <div class="arrow"><span>›</span></div>
-    <section class="card">
-      <div class="ch"><h2><i>2</i>조치</h2><span class="pill need">✓ 승인 필요</span></div>
-      <div class="cd">AI가 연결된 기록을 근거로 초안을 쓰고, 담당자가 승인해야 발행돼요 (승인은 편집 비밀번호 · 이 화면에서만 유지)</div>
-      <div class="qtabs" id="qtabs"></div>
-      <div class="qlist" id="qlist"></div>
-    </section>
-    <div class="arrow"><span>›</span></div>
-    <section class="card hi">
-      <div class="ch"><h2><i>3</i>발행</h2><span class="pill">⟳ 자동</span></div>
-      <div class="cd">승인된 것만 채널별로 내보냄 · 대장 · 폴더는 사람이 실물 확인 후 조치</div>
-      <div id="pubs"></div>
-      <div style="font-size:11px;color:var(--t2);font-weight:700">최근 7일 발행 · 해결</div>
-      <div class="week" id="week"></div>
-      <div class="legend">■ 발행 · <span style="color:var(--ok)">■</span> 해결 (다음 날 재감지로 자동 확인)</div>
-      <div class="foot">발행 후 3일 지나도 그대로면 다시 「확인 필요」로 돌아와요</div>
-    </section>
-  </div>
-  <div class="loop"><span>⟳ 매일 17:30 — 발행한 건이 실제로 고쳐졌는지 다음 날 다시 감지해 해결 · 재확인</span></div>
-
-  <div class="livewrap">
-    <section class="card"><div class="ch"><h2>실시간 실행 로그</h2><span class="pill" id="liveRunId">-</span></div><div class="stream" id="stream"></div></section>
-    <section class="card"><div class="ch"><h2>실행 타임라인</h2><span class="pill" id="liveDur">-</span></div>
-      <div class="tlx" id="tlx"><div class="rail"><div class="fill" id="tlFill"></div></div></div>
-      <div class="bign"><div><p>감지</p><b id="nDet">0</b></div><div><p>AI 초안</p><b id="nDr">0</b></div><div><p>발행</p><b id="nPub">0</b></div><div><p>자동 해결</p><b id="nRes" style="color:var(--ok)">0</b></div></div>
-    </section>
-  </div>
-
-  <div class="bottom">
-    <section class="card">
-      <div class="ch"><h2>온톨로지 — TFT 한 장에 붙는 기록</h2><span class="pill mono" id="objTag">-</span></div>
-      <div class="cd">대장이 아니라 TFT 중심 — 자재 · 크린룸 · 조립 · 부품 · PCB 불량 · 검사 · 출하 기록이 한 객체에 모여요</div>
-      <svg id="graph" viewBox="0 0 640 232" style="width:100%;height:auto"></svg>
-    </section>
-    <section class="card">
-      <div class="ch"><h2>객체 찾기 · 이력 요약</h2><span class="pill">TFT · 생산번호 · 디텍터 S/N</span></div>
-      <div class="search"><input id="q" placeholder="예) QJ51C092UAAA · 26K1235 · 디텍터 S/N"><button class="btn dark" id="qGo">찾기</button></div>
-      <div class="sum" id="sum">찾는 TFT를 넣으면 단계별 기록을 한 줄로 요약해요</div>
-      <ul class="tl" id="tl"></ul>
-    </section>
-  </div>
-  <div class="note" id="note"></div>
-</main>
+<div class="b3">
+  <aside class="L">
+    <div class="lh">
+      <div class="seg" id="seg"></div>
+      <div class="search hide" id="sbox">🔍<input id="q" placeholder="TFT · 제품 S/N · 출하처 일부만 넣어도 돼요"></div>
+      <div class="chips" id="chips"></div>
+      <div class="lcnt"><span id="lcnt"></span><button class="mini hide" id="xlsx">⬇ 엑셀</button></div>
+    </div>
+    <div class="rows" id="rows"></div>
+  </aside>
+  <main class="M" id="mid"><div class="empty">불러오는 중…</div></main>
+  <aside class="R">
+    <div class="rs" id="rTop"></div>
+    <div class="rs"><div class="h3">에이전트 <span class="ex" id="agMeta">매일 17:30</span></div><div id="agents"></div></div>
+    <div class="rs"><div class="h3">발행</div><div id="pubs"></div></div>
+    <div class="rs"><div class="h3">이번 달</div><div class="month" id="month"></div><div class="ex" style="margin-top:12px" id="note"></div></div>
+  </aside>
 </div>
 
+<div class="dbg" id="dbg"></div>
+<aside class="drawer" id="drawer">
+  <div class="dh"><h2>실행 기록</h2><span class="liveb idle" id="liveBadge"><i></i><span>대기</span></span>
+    <button class="btn pri" id="replayBtn">▶ 지난 실행 다시 보기</button><button class="btn sp" data-sp="1" style="background:var(--soft)">1×</button><button class="btn sp" data-sp="3">3×</button><button class="btn" id="dClose" title="닫기 (Esc)">✕</button></div>
+  <div class="dbody">
+    <span class="pcchip" id="pcHost"><span id="pcName">💻 실행 PC: -</span><span class="bar"><i id="pcBar"></i></span></span><span class="pcchip fut">🗄 사내 서버(NAS) — 허가 나면 이전 예정</span><span class="pcchip fut">⟳ 매일 17:30 자동 · 승인 지점 2곳</span>
+    <div class="tlx" id="tlx"><div class="rail"><div class="fill" id="tlFill"></div></div></div>
+    <div class="bign"><div><p>감지</p><b id="nDet">0</b></div><div><p>AI 초안</p><b id="nDr">0</b></div><div><p>발행</p><b id="nPub">0</b></div><div><p>자동 해결</p><b id="nRes" style="color:var(--ok)">0</b></div></div>
+    <div class="h3" style="margin-top:6px">실시간 로그 <span class="ex" id="liveRunId">-</span><span class="ex" id="liveDur" style="margin-left:auto"></span></div>
+    <div class="stream" id="stream"></div>
+    <p class="ex" style="margin-top:12px;line-height:1.7">감지 → 대조(어제 건이 사라졌으면 자동 해결) → 승인된 건 발행 → AI 초안 · 제조본부 브리핑 순서로 돌아요. 이 화면을 켜 두면 17:30 실행이 실시간으로 보입니다.</p>
+  </div>
+</aside>
+
 <div class="mbg" id="mbg"></div>
-<div class="modal" id="txtModal"><h3 id="txtTitle"></h3><pre id="txtBody"></pre><div class="mrow"><button class="btn" data-close>닫기</button><button class="btn dark" id="txtCopy">복사</button></div></div>
+<div class="modal" id="txtModal"><h3 id="txtTitle"></h3><pre id="txtBody"></pre><div class="mrow"><button class="btn" data-close>닫기</button><button class="btn pri" id="txtCopy">복사</button></div></div>
 <div class="modal" id="edModal"><h3>✏️ 승인하려면 편집 비밀번호</h3>
   <p>팀 공용 편집 비밀번호예요. 이 페이지를 닫으면 자동으로 꺼지고, 출하 관리 화면의 편집 모드에는 영향이 없어요.</p>
   <input type="password" id="edPw" placeholder="편집 비밀번호" autocomplete="current-password"><div class="err" id="edErr"></div>
-  <div class="mrow"><button class="btn" data-close>취소</button><button class="btn dark" id="edOk">확인</button></div></div>
-<div id="viewGateBg"><div class="box"><h3>🔒 PIXX 제조 에이전트</h3><p>사내 전용입니다. 보기 비밀번호를 입력하세요.<br>한 번 입력하면 이 PC에서는 다시 묻지 않아요.</p>
+  <div class="mrow"><button class="btn" data-close>취소</button><button class="btn pri" id="edOk">확인</button></div></div>
+<div id="viewGateBg"><div class="box"><h3>🔒 PIXX 제조 에이전트</h3><p style="color:var(--t2);font-size:13.5px">사내 전용입니다. 보기 비밀번호를 입력하세요.<br>한 번 입력하면 이 PC에서는 다시 묻지 않아요.</p>
   <input type="password" id="viewGateInput" inputmode="numeric" placeholder="보기 비밀번호"><div id="viewGateErr"></div>
-  <div class="mrow"><button class="btn dark" id="viewGateOk">열기</button></div></div></div>
+  <div class="mrow"><button class="btn pri" id="viewGateOk">열기</button></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script type="module">
@@ -267,15 +215,17 @@ const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
 const md = s => s ? String(s).slice(5, 10).replace('-', '.') : '';
+const d10 = s => s ? String(s).slice(0, 10) : '';
 const today = ymd(new Date());
+function toast(m, bad) { const t = $('toast'); t.textContent = m; t.className = 'toast on' + (bad ? ' bad' : ''); setTimeout(() => t.className = 'toast', 1800); }
 
-// 에이전트 · 규칙 (PC 쪽 agent_more.py agent_of 와 같은 규칙: 규칙 이름 앞글자)
+// ── 에이전트 · 규칙 (PC 쪽 agent_more.py agent_of 와 같은 규칙: 규칙 이름 앞글자) ──
 const AGENTS = {
-  공정: { icon: '🧩', src: '자재 출고 이력 → 크린룸 → 조립 폴더 → 1차 · 2차 검사대기 → 출하완료 · 조립관리대장' },
-  자재: { icon: '📦', src: 'ecount 불출 · 입고 · 재고 · 품목 마스터 (자재불출 시스템)' },
-  판독: { icon: '▦', src: 'PIXX Dark Inspector 판독 결과 (라인 · 다크값) ↔ TFT 단계' },
-  PCB: { icon: '🔴', src: 'PCB 불량 등록 · 라벨 · 수리대기 창고 이관 · 연구소 주간 보고' },
-  시스템: { icon: '⚙', src: '매일 자동 작업(업로드 · TFT 매칭 · 백업 · AI 점검) · DB 쓰기량' },
+  공정: { icon: '🧩', src: '자재 출고 → 크린룸 → 조립 폴더 → 1·2차 검사대기 → 출하완료 · 조립관리대장' },
+  자재: { icon: '📦', src: 'ecount 불출 · 입고 · 재고 · 품목 마스터' },
+  판독: { icon: '▦', src: 'Dark Inspector 판독 결과 ↔ TFT' },
+  PCB: { icon: '🔴', src: 'PCB 불량 등록 · 창고 이관 · 연구소 주간 보고' },
+  시스템: { icon: '⚙', src: '매일 자동 작업 · DB 쓰기량' },
 };
 const agentOf = r => r.startsWith('mat_') ? '자재' : r.startsWith('pcb_') ? 'PCB' : r.startsWith('sys_') ? '시스템' : r.startsWith('dark_') ? '판독' : '공정';
 const RULE = {
@@ -287,11 +237,14 @@ const RULE = {
 };
 const rname = r => RULE[r] || r;
 const ST = { open: '확인 필요', held: '보류', approved: '승인됨', published: '발행됨', resolved: '해결' };
+const STCLS = { open: 'k-ag', held: 'k-gray', approved: 'k-ship', published: 'k-ship', resolved: 'k-ok' };
 const LIVE = ['open', 'held'];
+const HIDE = new Set(['작업자', '담당', '시트']);   // 화면에 사람 이름 안 띄움
 
-let D = { daily: [], finds: [] }, agentFilt = 'all', stFilt = 'open', ed = null, obj = null;
-
-function toast(m, bad) { const t = $('toast'); t.textContent = m; t.className = 'toast on' + (bad ? ' bad' : ''); setTimeout(() => t.className = 'toast', 1600); }
+let D = { daily: [], finds: [] }, ed = null;
+let mode = 'todo', stFilt = 'open', agentFilt = 'all', lfilt = 'all';
+let rows = [], total = 0, page = 0, busy = false, endReached = false, listTok = 0, objTok = 0, timer = 0;
+let sel = null, obj = null;   // sel = {k:'find',id} | {k:'tft',sn} | {k:'prod',sn}
 
 async function load() {
   const since = new Date(Date.now() - 8 * 864e5).toISOString().slice(0, 10);
@@ -305,95 +258,227 @@ async function load() {
 const flow = () => D.daily[0]?.flow || {};
 const agInfo = a => flow()['에이전트']?.[a] || { 수집: a === '판독' ? '연결 예정' : '-', 건수: 0, 지표: {} };
 const liveOf = a => D.finds.filter(x => LIVE.includes(x.status) && (a === 'all' || agentOf(x.rule) === a));
+const openN = () => D.finds.filter(x => x.status === 'open').length;
 
-function renderTop() {
-  const day = D.daily[0], fl = flow(), at = day ? new Date(day.run_at) : null;
-  const stale = !at || Date.now() - at > 30 * 3600e3;
-  $('live').innerHTML = `<span class="dot ${stale ? 'w' : ''}"></span><span>${at ? `마지막 실행 ${md(day.day)} ${hm(at)}` : '아직 실행 기록 없음'}</span>`;
-  const ags = Object.keys(AGENTS), okN = ags.filter(a => agInfo(a).수집 === 'ok').length;
-  const c = s => D.finds.filter(x => x.status === s).length;
-  const month = today.slice(0, 7);
-  const pubM = D.finds.filter(x => (x.published_at || '').startsWith(month)).length, resM = D.daily.filter(x => x.day.startsWith(month)).reduce((s, x) => s + (x.resolved_cnt || 0), 0);
-  const pg = agInfo('공정').지표 || {};
-  const st = [['연결된 에이전트', `${okN} / ${ags.length}`, ags.filter(a => agInfo(a).수집 !== 'ok').map(a => a + ' ' + agInfo(a).수집).join(' · ') || '모두 수집 정상'],
-    ['공정 중인 TFT', ((pg['조립 폴더'] || 0) + (pg['1차 검사 대기'] || 0) + (pg['2차 검사 대기'] || 0)).toLocaleString(), `조립 ${pg['조립 폴더'] ?? '-'} · 1차 ${pg['1차 검사 대기'] ?? '-'} · 2차 ${pg['2차 검사 대기'] ?? '-'}`],
-    ['확인 필요', c('open'), `오늘 새로 ${day?.new_cnt ?? 0} · 보류 ${c('held')}`],
-    ['승인 → 발행', `${c('approved')} → ${c('published')}`, '발행 대기 · 조치 중'],
-    ['이번 달 발행 → 해결', `${pubM} → ${resM}`, '다음 날 재감지로 자동 확인'],
-    ['DB 쓰기 (하루)', fl['DB 쓰기 MB'] != null ? fl['DB 쓰기 MB'] + 'MB' : '-', 'Disk IO 확인용']];
-  $('stats').innerHTML = st.map(([p, b, s], i) => `<div><p>${p}</p><b style="${i === 2 && b ? 'color:var(--warn)' : ''}">${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
-  $('navOpen').textContent = c('open');
-  $('navAgents').innerHTML = ags.map(a => { const n = liveOf(a).length, s = agInfo(a).수집, bad = s !== 'ok' && s !== '-' && s !== '연결 예정';
-    return `<a data-ag="${a}" class="${agentFilt === a ? 'on' : ''}"><span class="dot ${bad ? 'b' : s === '연결 예정' ? 'g' : n ? 'w' : ''}"></span> ${AGENTS[a].icon} ${a} <span class="n ${bad ? 'b' : s === '연결 예정' ? 'z' : n ? 'w' : 'z'}">${bad ? '!' : s === '연결 예정' ? '예정' : n}</span></a>`; }).join('');
-  document.querySelector('nav a[data-ag="all"]').classList.toggle('on', agentFilt === 'all');
-  $('note').textContent = day ? `기준 ${fl['기간'] || ''} · 매일 17:30 자동 실행 (수집 · 대조 → 발행 · 재확인 → AI 초안 · 브리핑)` : '';
-  $('detFoot').textContent = at ? `마지막 감지 ${md(day.day)} ${hm(at)} · 서버 공정 폴더 직접 확인 · 못 읽은 에이전트는 그날 건너뜀 (잘못된 해결 방지)` : '';
+// ════════ 왼쪽: 확인 필요 · TFT · 제품 ════════
+const clean = s => s.trim().toUpperCase().replace(/[^A-Z0-9가-힣\- ]/g, '');
+const LM = {
+  tft: { view: 'ont_tft', key: 'tft_sn',
+    filters: [['all', '전체'], ['rma', 'RMA 있음'], ['multi', '제품 2대 이상'], ['stock', '입고만'], ['nointake', '입고대장 없음'], ['noledger', '조립대장 없음']],
+    apply: (q, f, s) => { if (f === 'multi') q = q.gte('products', 2); if (f === 'rma') q = q.gt('rma_cnt', 0); if (f === 'noledger') q = q.eq('in_ledger', false);
+      if (f === 'stock') q = q.eq('in_intake', true).eq('products', 0); if (f === 'nointake') q = q.eq('in_intake', false);
+      if (s) q = q.or(`tft_sn.ilike.*${s}*,detectors.cs.{${s}}`); return q; },
+    row: r => `<div><div class="sn mono">${esc(r.tft_sn)}</div><div class="sub">${r.in_intake ? `${esc(r.family || '')} · ${esc(r.intake_status || '표시 없음')}` : '<span style="color:var(--warn)">입고대장 없음</span>'}</div></div>
+      <div class="rt">${r.rma_cnt ? `<span class="pill k-rma">RMA ${r.rma_cnt}</span><br>` : ''}제품 <b>${r.products}</b> · ${md(r.last_at)}</div>`,
+    xlsx: r => ({ 'TFT S/N': r.tft_sn, '종류': r.family, '입고대장': r.in_intake ? 'O' : '', '입고대장 상태': r.intake_status, '제품 수': r.products, '거쳐 간 제품': (r.detectors || []).join(', '), 'RMA 횟수': r.rma_cnt, '조립대장': r.in_ledger ? 'O' : '', '처음': d10(r.first_at), '마지막': d10(r.last_at), '마지막 사건': r.last_kind }) },
+  prod: { view: 'ont_product', key: 'detector_sn',
+    filters: [['all', '전체'], ['rma', 'RMA 있음'], ['rma2', 'RMA 2회 이상'], ['swap', 'TFT 2장 이상 (교체)']],
+    apply: (q, f, s) => { if (f === 'swap') q = q.gte('tfts', 2); if (f === 'rma') q = q.gt('rma_cnt', 0); if (f === 'rma2') q = q.gte('rma_cnt', 2);
+      if (s) q = q.or(`detector_sn.ilike.*${s}*,customer.ilike.*${s}*,tft_list.cs.{${s}}`); return q; },
+    row: r => `<div><div class="sn mono">${esc(r.detector_sn)}</div><div class="sub">${esc([r.product, r.country, (r.customer || '').slice(0, 18)].filter(Boolean).join(' · ') || '출하 정보 없음')}</div></div>
+      <div class="rt">${r.rma_cnt ? `<span class="pill k-rma">RMA ${r.rma_cnt}</span><br>` : ''}TFT <b>${r.tfts}</b> · ${md(r.last_at)}</div>`,
+    xlsx: r => ({ '디텍터 S/N': r.detector_sn, '품명': r.product, '국가': r.country, '출하처': r.customer, 'TFT 수': r.tfts, '거쳐 간 TFT': (r.tft_list || []).join(', '), 'RMA 횟수': r.rma_cnt, '처음': d10(r.first_at), '마지막': d10(r.last_at), '마지막 사건': r.last_kind }) },
+};
+const todoList = () => D.finds.filter(x => x.status === stFilt && (agentFilt === 'all' || agentOf(x.rule) === agentFilt));
+
+function renderLeftHead() {
+  $('seg').innerHTML = [['todo', `확인 필요${openN() ? ` <b>${openN()}</b>` : ''}`], ['tft', 'TFT'], ['prod', '제품']].map(([k, n]) => `<button data-mode="${k}" class="${mode === k ? 'on' : ''}">${n}</button>`).join('');
+  $('sbox').classList.toggle('hide', mode === 'todo'); $('xlsx').classList.toggle('hide', mode === 'todo');
+  if (mode === 'todo') {
+    const base = D.finds.filter(x => agentFilt === 'all' || agentOf(x.rule) === agentFilt);
+    $('chips').innerHTML = [['open', '확인 필요'], ['held', '보류'], ['approved', '승인됨'], ['published', '발행됨'], ['resolved', '해결 7일']]
+      .map(([k, l]) => `<button data-st="${k}" class="${stFilt === k ? 'on' : ''}">${l} ${base.filter(x => x.status === k).length}</button>`).join('')
+      + (agentFilt !== 'all' ? `<button class="ag on" data-agx="1">${esc(agentFilt)} ✕</button>` : '');
+  } else {
+    $('q').placeholder = mode === 'tft' ? 'TFT · 디텍터 S/N 일부만 넣어도 돼요' : '디텍터 S/N · TFT · 출하처 일부만 넣어도 돼요';
+    $('chips').innerHTML = LM[mode].filters.map(([k, l]) => `<button data-lf="${k}" class="${lfilt === k ? 'on' : ''}">${l}</button>`).join('');
+  }
+}
+function renderTodo() {
+  const L = todoList();
+  $('lcnt').innerHTML = `<span>${ST[stFilt]} <b>${L.length}</b>건${stFilt === 'open' && L.length ? ' · <kbd>A</kbd> 승인 <kbd>H</kbd> 보류 <kbd>↓</kbd> 다음' : ''}</span>`;
+  $('rows').innerHTML = L.map(f => { const a = agentOf(f.rule), ev = f.evidence || {};
+    const who = f.tft_sn || ev['옛 코드'] || ev['라벨'] || ev['작업'] || ev['요청'] || '';
+    return `<div class="r1 f-${f.status} ${sel?.k === 'find' && sel.id === f.id ? 'sel' : ''}" data-fid="${f.id}"><div class="sub">${AGENTS[a].icon} ${a} · ${esc(rname(f.rule))}</div><div class="rt">${md(f.first_seen)}</div>
+      ${who ? `<div class="sn mono" style="grid-column:1/-1">${esc(who)}</div>` : ''}<div class="tt">${esc(f.title)}</div></div>`; }).join('')
+    || `<div class="empty">${stFilt === 'open' ? '확인할 건이 없어요 👍<br>에이전트가 매일 17:30에 다시 살펴봐요' : '없어요'}</div>`;
+}
+async function loadList(reset) {
+  if (mode === 'todo') return;
+  if (reset) { listTok++; rows = []; page = 0; endReached = false; busy = false; $('rows').innerHTML = '<div class="more">불러오는 중…</div>'; }
+  if (busy || endReached) return;
+  busy = true; const tok = listTok, M = LM[mode];
+  let q = sb.from(M.view).select('*', page === 0 ? { count: 'exact' } : undefined);
+  q = M.apply(q, lfilt, clean($('q').value));
+  const { data, count, error } = await q.order('last_at', { ascending: false, nullsFirst: false }).range(page * 100, page * 100 + 99);
+  if (tok !== listTok) return;
+  busy = false;
+  if (error) { $('rows').innerHTML = `<div class="empty">불러오지 못했어요<br><span class="mono">${esc(error.message)}</span></div>`; return; }
+  if (page === 0) total = count || 0;
+  const start = rows.length; rows = rows.concat(data || []); page++; if (!data || data.length < 100) endReached = true;
+  $('rows').querySelector('.more')?.remove();
+  $('rows').insertAdjacentHTML('beforeend', (data || []).map((r, i) => `<div class="r1 ${isSel(r[M.key]) ? 'sel' : ''}" data-i="${start + i}">${M.row(r)}</div>`).join('')
+    + (endReached ? (rows.length ? '' : '<div class="empty">없어요</div>') : '<div class="more">내리면 더 불러와요…</div>'));
+  $('lcnt').innerHTML = `<span><b>${rows.length.toLocaleString()}</b> / ${total.toLocaleString()}개</span>`;
+}
+const isSel = sn => sel && sel.k === mode && sel.sn === sn;
+function renderLeft(reset = true) { renderLeftHead(); if (mode === 'todo') renderTodo(); else if (reset) loadList(true); }
+function markSel() {
+  document.querySelectorAll('#rows .r1').forEach(el => el.classList.toggle('sel', el.dataset.fid ? sel?.k === 'find' && sel.id === +el.dataset.fid : isSel(rows[+el.dataset.i]?.[LM[mode]?.key])));
+  document.querySelector('#rows .r1.sel')?.scrollIntoView({ block: 'nearest' });
 }
 
+// ════════ 가운데: TFT · 제품 한 장 ════════
+const KCLS = k => /에이전트/.test(k) ? 'k-ag' : /PCB/.test(k) ? 'k-bad' : /RMA/.test(k) ? 'k-rma' : /교체/.test(k) ? 'k-swap' : /출하/.test(k) ? 'k-ship' : /조립/.test(k) ? 'k-asm' : /입고/.test(k) ? 'k-in' : 'k-gray';
+const SCOL = ['var(--in)', 'var(--asm)', 'var(--ship)', 'var(--rma)'];
+async function events(f) { const { data } = await f(sb.from('ont_event').select('*')).limit(500); return data || []; }
+const sortEv = a => a.sort((x, y) => String(x.at || '').localeCompare(String(y.at || '')));
+
+async function openObj(type, sn, findId) {
+  const tok = ++objTok;
+  if (!findId) sel = { k: type, sn };
+  markSel();
+  $('mid').innerHTML = '<div class="empty">이력 불러오는 중…</div>';
+  const isT = type === 'tft';
+  const ev = await events(q => isT ? q.eq('tft_sn', sn) : q.eq('detector_sn', sn));
+  const other = [...new Set(ev.map(e => isT ? e.detector_sn : e.tft_sn).filter(Boolean))];
+  const more = other.length ? await events(q => isT ? q.in('detector_sn', other).is('tft_sn', null) : q.in('tft_sn', other).is('detector_sn', null)) : [];
+  const tfts = isT ? [sn] : other;
+  const [srv, finds] = await Promise.all([
+    sb.from('server_tft').select('tft_sn,sources').in('tft_sn', tfts.length ? tfts : ['-']),
+    Promise.resolve(D.finds.filter(f => f.tft_sn && tfts.includes(f.tft_sn.toUpperCase()))),
+  ]);
+  const all = sortEv([...ev, ...more]);
+  const parts = all.filter(e => e.kind === '조립').flatMap(e => [e.detail?.CPU, e.detail?.['MAIN BOARD']]).filter(x => x && String(x).trim().length >= 4);
+  let pcb = [];
+  if (parts.length) { const { data } = await sb.from('pcb_defects').select('label,cat,part_sn,found_date,status').in('part_sn', parts); pcb = data || []; }
+  if (tok !== objTok) return;
+  const firstAt = s => all.find(e => (isT ? e.detector_sn : e.tft_sn) === s)?.at;
+  const chain = other.sort((a, b) => String(firstAt(a)).localeCompare(String(firstAt(b))));
+  obj = { type, sn, all, chain, firstAt, srv: srv.data || [], finds, pcb };
+  renderMid();
+  if (!findId) renderRight();
+}
+function steps(all) {
+  const S = [['입고', e => /입고/.test(e.kind)], ['조립', e => e.kind === '조립'], ['출하', e => /출하/.test(e.kind)], ['RMA', e => e.kind === 'RMA 접수']];
+  return `<div class="steps">${S.map(([n, f], i) => { const hit = all.filter(f), d = hit.length ? (i === 3 ? hit[hit.length - 1] : hit[0]).at : null;
+    const x = i === 0 ? (hit[0]?.detail?.['종류'] || (hit.length ? '' : '입고대장 기록 없음')) : i === 1 ? (hit[0]?.detail?.['생산번호'] || (hit.length ? '' : '조립대장 기록 없음'))
+      : i === 2 ? (hit.length ? `${new Set(hit.map(e => e.detector_sn).filter(Boolean)).size || 1}대` : '아직') : (hit.length ? `${hit.length}회` : '없음');
+    const done = hit.length > 0;
+    return `<div class="st ${done ? 'done' : ''}"><div class="c" style="${done ? `background:${SCOL[i]}` : ''}">${done ? '✓' : i + 1}</div><div class="n">${n}</div><div class="dt">${done ? (d10(d) || '날짜 없음') : '—'}</div><div class="x" title="${esc(x)}">${esc(x)}</div></div>`; }).join('')}</div>`;
+}
+function evRow(e, cur) {
+  const d = e.detail || {}, head = e.kind === '조립' ? '생산번호' : /입고/.test(e.kind) ? '종류' : null;
+  const who = [e.tft_sn && e.tft_sn !== cur ? `TFT <span class="lk mono" data-t="${esc(e.tft_sn)}">${esc(e.tft_sn)}</span>` : '',
+    e.detector_sn && e.detector_sn !== cur ? `제품 <span class="lk mono" data-p="${esc(e.detector_sn)}">${esc(e.detector_sn)}</span>` : '',
+    head && d[head] ? esc(d[head]) + (d.Lot ? ` · Lot ${esc(d.Lot)}` : '') : ''].filter(Boolean).join(' · ');
+  const ent = Object.entries(d).filter(([k]) => !HIDE.has(k) && k !== head && !(head === '종류' && k === 'Lot')).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : String(v)]);
+  const short = ent.filter(([, v]) => v.length <= 40), long = ent.filter(([, v]) => v.length > 40);
+  return `<div class="ev"><div class="when">${esc(d10(e.at)) || '<span style="color:var(--t3)">날짜 없음</span>'}</div><div>
+    <div class="ttl"><span class="pill ${KCLS(e.kind)}">${esc(e.kind)}</span><span>${who}</span><span class="src">${esc(SRCKO[e.src] || e.src)}</span></div>
+    ${short.length ? `<dl class="kv">${short.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+    ${long.map(([k, v]) => `<div class="quote"><b>${esc(k)}</b> — ${esc(v)}</div>`).join('')}</div></div>`;
+}
+const SRCKO = { production: '조립관리대장', tft_match: '출하 폴더', shipment: '검사포장 출하이력', legacy_ship: '옛 출하이력', rma_record: 'RMA 관리대장', tft_intake: 'TFT 입고 관리대장', agent: '제조 에이전트', pcb: 'PCB 불량' };
+function renderMid() {
+  if (!obj) return;
+  const { type, sn, all, chain, srv, finds, pcb } = obj, isT = type === 'tft';
+  const extra = [...finds.map(f => ({ at: f.first_seen, kind: '에이전트 감지', src: 'agent', tft_sn: f.tft_sn, detail: { 규칙: rname(f.rule), 상태: ST[f.status], 내용: f.title } })),
+    ...pcb.map(x => ({ at: x.found_date, kind: 'PCB 불량', src: 'pcb', detail: { 라벨: x.label, 구분: x.cat, '부품 S/N': x.part_sn, 상태: x.status } }))];
+  const list = sortEv([...all, ...extra]);
+  const rma = all.filter(e => e.kind === 'RMA 접수').length;
+  const inn = all.find(e => /입고/.test(e.kind)), asm = all.find(e => e.kind === '조립');
+  const ship = [...all].reverse().find(e => /출하/.test(e.kind) && (e.detail?.['업체'] || e.detail?.['국가']));
+  const loc = finds.map(f => f.evidence?.['지금 위치']).find(Boolean);
+  const where = [...new Set(srv.flatMap(s => (s.sources || '').split(',')).filter(Boolean))].join(' · ');
+  const sub = isT ? [inn?.detail?.['종류'], asm ? `생산번호 ${asm.detail?.['생산번호'] || '-'}` : '조립대장 기록 없음', `제품 ${chain.length}대`, `RMA ${rma}회`]
+    : [ship?.detail?.['품명'], ship?.detail?.['국가'], ship?.detail?.['업체'], `TFT ${chain.length}장`, `RMA ${rma}회`];
+  $('mid').innerHTML = `<div class="oh"><span class="pill ${isT ? 'k-in' : 'k-ship'}">◆ ${isT ? 'TFT' : '제품 (디텍터)'}</span><span class="oname mono">${esc(sn)}</span>
+      ${loc ? `<span class="pill k-ag">지금 위치 · ${esc(loc)}</span>` : where ? `<span class="pill k-gray" title="서버 폴더에서 찾은 곳">서버 폴더 · ${esc(where)}</span>` : ''}</div>
+    <div class="osub">${esc(sub.filter(Boolean).join(' · '))}</div>
+    <div class="card">${steps(all)}</div>
+    <div class="card"><div class="h3">이력 <span class="ex">오래된 것부터 · ${list.length}건</span></div>${list.map(e => evRow(e, sn)).join('') || '<div class="empty">기록이 없어요</div>'}</div>
+    <p class="ex" style="margin-top:14px;line-height:1.7">TFT 입고 · 조립관리대장 · 출하 폴더 · 검사포장 출하이력 · RMA 관리대장 · 옛 출하이력을 S/N으로 묶은 화면이에요 (원본 엑셀은 매일 읽기만). 디텍터의 TFT 교체 기록은 RMA 관리대장 「TFT 교체후」 칸(2026~)에만 있어요.</p>`;
+}
+function renderMidFind(f) {   // TFT 없는 건 (자재 · 시스템 등)
+  obj = null; const a = agentOf(f.rule), ev = f.evidence || {};
+  $('mid').innerHTML = `<div class="oh"><span class="pill k-ag">${AGENTS[a].icon} ${a} 에이전트</span><span class="pill ${STCLS[f.status]}">${ST[f.status]}</span></div>
+    <div class="oname" style="font-size:22px;margin-top:8px">${esc(f.title)}</div><div class="osub">${esc(rname(f.rule))} · ${md(f.first_seen)} 처음 감지 · ${md(f.last_seen)} 마지막 확인</div>
+    <div class="card"><div class="h3">근거 — 연결된 기록</div>${evKv(ev)}</div>`;
+}
+const evText = v => Array.isArray(v) ? (typeof v[0] === 'object' ? v.map(o => Object.values(o).join(' ')).join(' / ') : v.join(', ')) : v ?? '-';
+const evKv = ev => `<dl class="kv one">${Object.entries(ev).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(evText(v))}</dd>`).join('')}</dl>`;
+
+// ════════ 오른쪽: 조치 · 연결된 것 · 에이전트 · 발행 ════════
+function renderRight() {
+  if (sel?.k === 'find') {
+    const f = D.finds.find(x => x.id === sel.id); if (!f) { $('rTop').innerHTML = ''; return; }
+    const ev = f.evidence || {};
+    const okl = f.status === 'published' ? `📤 ${md(f.published_at)} 발행 — 사라지면 자동 해결` : f.status === 'resolved' ? `✓ ${md(f.last_seen)} 이후 안 잡힘` : f.status === 'approved' ? '✓ 승인 — 17:30 조치 요청으로 발행' : '';
+    const btn = f.status === 'approved' ? `<div class="act"><button class="btn" data-id="${f.id}" data-d="open">승인 취소</button></div>`
+      : LIVE.includes(f.status) ? `<div class="act"><button class="btn" data-id="${f.id}" data-d="held" ${f.status === 'held' ? 'disabled' : ''}>보류 <kbd>H</kbd></button><button class="btn pri" data-id="${f.id}" data-d="approved">승인 <kbd style="background:none;color:#fff;border-color:#555">A</kbd></button></div>
+        <div class="ex" style="margin-top:8px">승인하면 17:30에 담당자 조치 요청으로 나가요 · 처리하면 다음 건으로 넘어가요</div>` : '';
+    $('rTop').innerHTML = `<div class="h3">조치 <span class="pill ${STCLS[f.status]}">${ST[f.status]}</span></div>
+      <div style="font-size:15.5px;font-weight:800;line-height:1.45">${esc(f.title)}</div>
+      ${f.note ? `<div class="quote" style="color:var(--warn)">⚠ ${esc(f.note)}</div>` : ''}
+      <div class="quote" style="margin-top:12px"><b>AI 조치 초안</b>\n${f.draft ? esc(f.draft) : '<span style="color:var(--t3)">준비 중 — 다음 자동 실행(17:30) 때 작성돼요</span>'}</div>
+      ${f.tft_sn ? `<div class="h3" style="margin-top:16px;font-size:14px">근거</div>${evKv(ev)}` : ''}
+      ${okl ? `<div class="okline" style="color:var(--ok)">${okl}</div>` : ''}${btn}`;
+    return;
+  }
+  if (!obj) { $('rTop').innerHTML = '<div class="ex">왼쪽에서 하나를 고르면 여기에 연결된 것과 조치가 나와요</div>'; return; }
+  const { type, chain, firstAt, all, finds } = obj, isT = type === 'tft';
+  const rmaOf = s => all.filter(e => (isT ? e.detector_sn : e.tft_sn) === s && e.kind === 'RMA 접수').length;
+  $('rTop').innerHTML = `<div class="h3">연결된 ${isT ? '제품' : 'TFT'} <span class="ex">${chain.length}개 · 시간순</span></div>
+    ${chain.map(s => `<div class="lrow"><span class="pill ${isT ? 'k-ship' : 'k-in'}">${isT ? '제품' : 'TFT'}</span><span class="lk mono" ${isT ? 'data-p' : 'data-t'}="${esc(s)}">${esc(s)}</span><span class="ex">${md(firstAt(s))}</span>${rmaOf(s) ? `<span class="pill k-rma" style="margin-left:auto">RMA ${rmaOf(s)}</span>` : ''}</div>`).join('') || '<div class="ex">연결된 기록 없음</div>'}
+    <div class="h3" style="margin-top:18px;font-size:14px">에이전트 확인</div>
+    ${finds.map(f => `<div class="lrow" style="cursor:pointer" data-fopen="${f.id}"><span class="pill ${STCLS[f.status]}">${ST[f.status]}</span><span style="font-size:13.5px">${esc(f.title)}</span></div>`).join('') || '<div class="ex">걸린 건 없음</div>'}
+    <button class="btn" id="objX" style="width:100%;justify-content:center;margin-top:16px">⬇ 이 이력 엑셀로</button>`;
+}
 const METRIC = {
-  공정: m => [['조립 폴더', m['조립 폴더']], ['1차 검사 대기', m['1차 검사 대기']], ['2차 검사 대기', m['2차 검사 대기']], ['대장 등록 (최근 30일)', m['대장 등록(30일)']]],
-  자재: m => [['바뀐 품목 코드 경고', m['코드 경고']], ['전표 ↔ 일일출고 불일치', m['전표 불일치']], ['재고 위험 품목', m['재고 위험']], ['오늘 ERP 자동 저장', m['ERP 오늘 저장']], ['품목 위치 매핑 없음 (참고)', m['위치 매핑 없음']]],
-  판독: () => [['판독 결과 ↔ TFT 연결', '준비 중']],
-  PCB: m => [['이번 주 등록', m['이번 주 등록']], ['창고 미이관', m['미이관']], ['연구소 보고 마지막', m['보고 마지막'] || '-']],
-  시스템: m => [...Object.entries(m['오늘 실행'] || {}).map(([j, v]) => [`오늘 ${j}`, v]), ['DB 쓰기 MB', m['DB 쓰기 MB'] ?? '-']],
+  공정: m => `조립 폴더 ${m['조립 폴더'] ?? '-'} · 1차 ${m['1차 검사 대기'] ?? '-'} · 2차 ${m['2차 검사 대기'] ?? '-'}`,
+  자재: m => `코드 경고 ${m['코드 경고'] ?? '-'} · 전표 불일치 ${m['전표 불일치'] ?? '-'} · ERP 오늘 ${m['ERP 오늘 저장'] ?? '-'}`,
+  판독: () => '판독 결과 ↔ TFT 연결 준비 중',
+  PCB: m => `이번 주 등록 ${m['이번 주 등록'] ?? '-'} · 미이관 ${m['미이관'] ?? '-'}`,
+  시스템: m => { const r = Object.values(m['오늘 실행'] || {}), n = v => r.filter(x => x === v).length, bad = r.length - n('성공') - n('없음');
+    return `오늘 자동 작업 성공 ${n('성공')}${n('없음') ? ` · 아직 ${n('없음')}` : ''}${bad ? ` · 실패 ${bad}` : ''} · DB 쓰기 ${m['DB 쓰기 MB'] ?? '-'}MB`; },
 };
 function renderAgents() {
-  const days = [...D.daily].reverse();
-  const dots = a => Array(Math.max(0, 14 - days.length)).fill('').concat(days.map(x => { const s = x.flow?.['에이전트']?.[a]?.수집; return s === 'ok' ? 'f' : s && s !== '연결 예정' ? 'x' : ''; })).map(c => `<b class="${c}"></b>`).join('');
-  const all = liveOf('all').length;
-  let h = `<div class="ag ${agentFilt === 'all' ? 'on' : ''}" data-ag="all"><div class="h"><b>전체</b><small>점 = 최근 14일 수집</small><span class="c ${all ? 'w' : 'z'}">${all}</span></div></div>`;
-  for (const [a, def] of Object.entries(AGENTS)) {
+  $('agents').innerHTML = Object.entries(AGENTS).map(([a, def]) => {
     const inf = agInfo(a), n = liveOf(a).length, s = inf.수집, bad = s !== 'ok' && s !== '연결 예정' && s !== '-';
-    const m = (METRIC[a] || (() => []))(inf.지표 || {});
-    h += `<div class="ag ${agentFilt === a ? 'on' : ''}" data-ag="${a}"><div class="h"><span class="dot ${bad ? 'b' : s === '연결 예정' ? 'g' : n ? 'w' : ''}"></span><b>${def.icon} ${a}</b>${s === '연결 예정' ? '<span class="tagx">연결 예정</span>' : bad ? `<span class="tagb" title="${esc(s)}">${esc(s)}</span>` : ''}<span class="c ${n ? 'w' : 'z'}">${s === '연결 예정' ? '-' : n}</span></div>
-      <div class="src">${def.src}</div><div class="dots">${dots(a)}</div>
-      <ul>${m.map(([k, v]) => `<li><span>${esc(k)}</span><span>${esc(v ?? '-')}</span></li>`).join('')}</ul></div>`;
-  }
-  $('agents').innerHTML = h;
+    const v = s === '연결 예정' ? ['z', '예정'] : bad ? ['b', '수집 실패'] : n ? ['w', `${n}건`] : ['z', '이상 없음'];
+    return `<div class="agr ${agentFilt === a ? 'on' : ''}" data-ag="${a}" title="${esc(def.src)}"><span class="i">${def.icon}</span><div><div class="nm">${a}</div><div class="s">${esc((METRIC[a] || (() => ''))(inf.지표 || {}))}</div></div><div class="v ${v[0]}">${v[1]}</div></div>`;
+  }).join('');
 }
-
-const evText = v => Array.isArray(v) ? (typeof v[0] === 'object' ? v.map(o => Object.values(o).join(' ')).join(' / ') : v.join(', ')) : v ?? '-';
-function renderQueue() {
-  const base = D.finds.filter(x => agentFilt === 'all' || agentOf(x.rule) === agentFilt);
-  const tabs = [['open', '확인 필요'], ['held', '보류'], ['approved', '승인됨'], ['published', '발행됨'], ['resolved', '해결 7일']];
-  $('qtabs').innerHTML = (agentFilt !== 'all' ? `<button class="on" data-x="1" style="background:var(--warn);border-color:var(--warn)">${esc(agentFilt)} ✕</button>` : '')
-    + tabs.map(([k, l]) => `<button data-k="${k}" class="${stFilt === k ? 'on' : ''}">${l} ${base.filter(x => x.status === k).length}</button>`).join('');
-  const list = base.filter(x => x.status === stFilt);
-  $('qlist').innerHTML = list.map(f => {
-    const a = agentOf(f.rule), ev = f.evidence || {};
-    const who = f.tft_sn ? `<a data-tft="${esc(f.tft_sn)}">${esc(f.tft_sn)}</a>` : `<span class="t">${esc(ev['옛 코드'] || ev['라벨'] || ev['작업'] || ev['요청'] || '')}</span>`;
-    const evh = Object.entries(ev).map(([k, v]) => `· <b>${esc(k)}</b> ${esc(evText(v))}`).join('<br>');
-    const stLine = f.status === 'published' ? `<span class="msg" style="color:var(--ok)">📤 ${md(f.published_at)} 발행 — 사라지면 자동 해결</span>`
-      : f.status === 'resolved' ? `<span class="msg" style="color:var(--ok)">✓ ${md(f.last_seen)} 이후 안 잡힘</span>`
-      : f.status === 'approved' ? `<span class="msg" style="color:var(--ok)">✓ 승인 — 17:30 발행</span>` : '';
-    const btn = f.status === 'approved' ? `<button class="mini" data-id="${f.id}" data-d="open">승인 취소</button>`
-      : LIVE.includes(f.status) ? `<button class="mini" data-id="${f.id}" data-d="held" ${f.status === 'held' ? 'disabled' : ''}>보류</button><button class="mini ok" data-id="${f.id}" data-d="approved">승인</button>` : '';
-    return `<div class="draft"><div class="k"><b>${AGENTS[a].icon} ${a}</b>${who}<span>${esc(rname(f.rule))}</span><span class="d">${md(f.first_seen)}</span></div>
-      <div class="ttl">${esc(f.title)}</div>
-      ${f.note ? `<p style="color:var(--warn)">⚠ ${esc(f.note)}</p>` : ''}
-      <p>${f.draft ? esc(f.draft) : '<span style="color:var(--t3)">AI 초안 준비 중 — 다음 자동 실행(17:30) 때 작성돼요</span>'}</p>
-      <details><summary>근거 — 연결된 기록</summary><div>${evh}</div></details>
-      <div class="row">${stLine}${btn}</div></div>`;
-  }).join('') || `<div class="empty">${stFilt === 'open' ? '확인할 건이 없어요 👍' : '없어요'}</div>`;
-}
-
 function renderPubs() {
   const fl = flow(), ag = k => agInfo(k).지표 || {};
   const pcbLast = ag('PCB')['보고 마지막'] || '', pcbFail = /실패/.test(pcbLast) || liveOf('PCB').some(x => x.rule === 'pcb_report_fail');
-  const rows = [
-    ['📤', '조치 요청', '승인된 건 → 담당자 카톡용 · 매일 17:30', `${fl['발행'] || 0}<small>건 오늘</small>`, '', 'req'],
-    ['💬', '팀장 브리핑', 'AI 작성 · 4줄', fl['브리핑'] ? '오늘 작성' : '-', '', 'brief'],
-    ['✉', '연구소 PCB 주간 보고', '메일 · 금 17:00 (PCB 불량 툴)', pcbFail ? '발송 실패' : esc(pcbLast || '-'), pcbFail ? 'b' : '', ''],
-    ['₩', 'ERP 전표 자동 저장', '자재불출 시스템 · 대조 통과분만', `${ag('자재')['ERP 오늘 저장'] ?? '-'}<small>건 오늘</small>`, '', ''],
-  ];
-  $('pubs').innerHTML = rows.map(([i, t, s, v, c, k]) => `<div class="li"><span class="ic">${i}</span><div>${t}<span class="sm">${s}</span></div><span class="v ${c}">${v}</span>${k ? `<button class="mini" data-pub="${k}">보기</button>` : ''}</div>`).join('');
-  const d0 = new Date(); let w = '';
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(d0 - i * 864e5), k = ymd(d), pub = D.finds.filter(x => x.published_at && ymd(new Date(x.published_at)) === k).length, res = D.daily.find(x => x.day === k)?.resolved_cnt || 0;
-    w += `<div class="${i === 0 ? 'td' : ''}">${'일월화수목금토'[d.getDay()]}<i>${'<b></b>'.repeat(Math.min(pub, 5))}${'<b class="r"></b>'.repeat(Math.min(res, 5))}</i></div>`;
-  }
-  $('week').innerHTML = w;
+  $('pubs').innerHTML = [
+    ['📤 조치 요청', '승인된 건 → 담당자 카톡용 · 17:30', `${fl['발행'] || 0}건 오늘`, '', 'req'],
+    ['💬 제조본부 브리핑', 'AI 작성 · 4줄', fl['브리핑'] ? '오늘 작성' : '-', '', 'brief'],
+    ['✉ 연구소 PCB 보고', '메일 · 금 17:00', pcbFail ? '발송 실패' : (pcbLast ? md(pcbLast) + ' ' + (pcbLast.split(' ')[2] || '') : '-'), pcbFail ? 'b' : '', ''],
+    ['₩ ERP 전표 저장', '자재불출 · 대조 통과분만', `${ag('자재')['ERP 오늘 저장'] ?? '-'}건 오늘`, '', ''],
+  ].map(([t, s, v, c, k]) => `<div class="pub"><div>${t}<small>${s}</small></div><span class="v ${c}">${esc(v)}</span>${k ? `<button class="mini" data-pub="${k}">보기</button>` : '<span></span>'}</div>`).join('');
 }
+function renderMonth() {
+  const c = s => D.finds.filter(x => x.status === s).length, month = today.slice(0, 7), fl = flow(), pg = agInfo('공정').지표 || {};
+  const pubM = D.finds.filter(x => (x.published_at || '').startsWith(month)).length, resM = D.daily.filter(x => x.day.startsWith(month)).reduce((s, x) => s + (x.resolved_cnt || 0), 0);
+  $('month').innerHTML = [[`${c('open')}`, '확인 필요 (보류 ' + c('held') + ')'], [`${c('approved')} → ${c('published')}`, '승인 → 발행'], [`${pubM} → ${resM}`, '발행 → 자동 해결'],
+    [((pg['조립 폴더'] || 0) + (pg['1차 검사 대기'] || 0) + (pg['2차 검사 대기'] || 0)).toLocaleString(), '공정 중인 TFT']].map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  $('note').textContent = D.daily[0] ? `기준 ${fl['기간'] || ''} · DB 쓰기 ${fl['DB 쓰기 MB'] ?? '-'}MB/일` : '';
+  const day = D.daily[0], at = day ? new Date(day.run_at) : null;
+  $('agMeta').textContent = at ? `마지막 감지 ${md(day.day)} ${hm(at)}` : '매일 17:30';
+  $('navOpen').textContent = c('open'); $('navOpen').classList.toggle('hide', !c('open'));
+}
+function renderAll() { renderLeftHead(); if (mode === 'todo') renderTodo(); renderRight(); renderAgents(); renderPubs(); renderMonth(); }
+
+// ════════ 선택 ════════
+async function openFind(id) {
+  const f = D.finds.find(x => x.id === id); if (!f) return;
+  sel = { k: 'find', id }; markSel(); renderRight();
+  if (f.tft_sn) await openObj('tft', f.tft_sn.toUpperCase(), id); else { objTok++; renderMidFind(f); }
+}
+function stepTodo(dir) { const L = todoList(); if (!L.length) return; const i = L.findIndex(x => sel?.k === 'find' && x.id === sel.id); const n = L[Math.max(0, Math.min(L.length - 1, i + dir))]; if (n) openFind(n.id); }
 
 // ── 승인 · 보류 (편집 로그인은 이 페이지 메모리에만 — 출하 관리 세션과 분리) ──
 function openModal(id) { $(id).classList.add('show'); $('mbg').classList.add('show'); }
@@ -408,7 +493,7 @@ function askEdit() {
       if (error) { err.textContent = /invalid/i.test(error.message) ? '비밀번호가 틀렸어요' : '로그인 실패: ' + error.message; inp.select(); return; }
       done(c);
     };
-    $('edOk').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); if (e.key === 'Escape') done(null); };
+    $('edOk').onclick = go; inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); if (e.key === 'Escape') done(null); };
     $('edModal').querySelector('[data-close]').onclick = () => done(null);
   });
 }
@@ -417,15 +502,17 @@ async function decide(id, status) {
   if (!ed) { ed = await askEdit(); if (!ed) return; $('edNav').classList.remove('hide'); }
   const { error } = await ed.from('agent_finding').update({ status, decided_by: '편집 모드 (에이전트 화면)', decided_at: new Date().toISOString() }).eq('id', id);
   if (error) { toast('저장 실패: ' + error.message, true); return; }
+  const L0 = todoList(), i0 = L0.findIndex(x => x.id === id);
   f.status = status;
-  toast(status === 'approved' ? '승인 — 17:30에 조치 요청으로 발행돼요' : status === 'held' ? '보류함' : '승인 취소');
+  toast(status === 'approved' ? '승인 — 17:30에 조치 요청으로 발행돼요' : status === 'held' ? '보류함 — 내일 다시 보여요' : '승인 취소');
   renderAll();
+  if (mode === 'todo' && sel?.k === 'find' && sel.id === id && f.status !== stFilt) { const L = todoList(); const n = L[Math.min(i0, L.length - 1)]; if (n) openFind(n.id); else renderRight(); }
 }
 $('edNav').onclick = async () => { await ed?.auth.signOut(); ed = null; $('edNav').classList.add('hide'); toast('승인 로그인 껐어요'); };
 
 function showText(kind) {
   const fl = flow();
-  $('txtTitle').textContent = kind === 'brief' ? '💬 오늘 팀장 브리핑 (AI 작성)' : '📤 오늘 조치 요청';
+  $('txtTitle').textContent = kind === 'brief' ? '💬 오늘 제조본부 브리핑 (AI 작성)' : '📤 오늘 조치 요청';
   $('txtBody').textContent = kind === 'brief' ? (fl['브리핑'] || '아직 오늘 브리핑이 없어요 (매일 17:30 자동 작성)')
     : (fl['조치 요청'] || '오늘 발행된 조치 요청이 없어요 — 승인한 건이 17:30에 조치 요청으로 묶여요');
   openModal('txtModal');
@@ -433,143 +520,87 @@ function showText(kind) {
 $('txtCopy').onclick = async () => { try { await navigator.clipboard.writeText($('txtBody').textContent); toast('✓ 복사됨 — 카톡에 붙여넣기'); } catch (e) { toast('복사 실패 — 직접 선택해서 복사하세요', true); } };
 $('txtModal').querySelector('[data-close]').onclick = closeAll; $('mbg').onclick = closeAll;
 
-// ── 온톨로지: TFT 한 장 ──
-async function resolveTft(q) {
-  q = q.trim().toUpperCase(); if (!q) return null;
-  if (/^\d{2}[A-Z]\d{2,5}$/.test(q)) { const { data } = await sb.from('production').select('tft_sn').eq('prod_no', q).limit(1); if (data?.[0]?.tft_sn) return data[0].tft_sn.trim().toUpperCase(); }
-  const { data: dm } = await sb.from('tft_match').select('tft_sn').eq('detector_sn', q).limit(1); if (dm?.[0]?.tft_sn) return dm[0].tft_sn.trim().toUpperCase();
-  for (const t of ['production', 'tft_match', 'server_tft']) { const { data } = await sb.from(t).select('tft_sn').ilike('tft_sn', q + '%').limit(1); if (data?.[0]?.tft_sn) return data[0].tft_sn.trim().toUpperCase(); }
-  return null;
+// ── 엑셀 ──
+async function exportList() {
+  const M = LM[mode]; toast('엑셀 만드는 중…');
+  let all = [], from = 0;
+  while (from < 30000) {
+    let q = M.apply(sb.from(M.view).select('*'), lfilt, clean($('q').value));
+    const { data, error } = await q.order('last_at', { ascending: false, nullsFirst: false }).range(from, from + 999);
+    if (error) { toast('엑셀 실패: ' + error.message, true); return; }
+    all = all.concat(data || []); if (!data || data.length < 1000) break; from += 1000;
+  }
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(all.map(M.xlsx)), mode === 'tft' ? 'TFT 기준' : '제품 기준');
+  XLSX.writeFile(wb, `온톨로지_${mode === 'tft' ? 'TFT' : '제품'}_${today}.xlsx`); toast(`✓ ${all.length.toLocaleString()}줄 받음`);
 }
-async function openObj(q) {
-  const tft = await resolveTft(q);
-  if (!tft) { toast('찾는 TFT가 없어요: ' + q, true); return; }
-  const [p, m, s] = await Promise.all([sb.from('production').select('*').ilike('tft_sn', tft), sb.from('tft_match').select('*').ilike('tft_sn', tft).order('ship_date'), sb.from('server_tft').select('*').eq('tft_sn', tft)]);
-  const P = p.data?.[0], M = m.data || [], S = s.data?.[0];
-  const parts = P ? [P.cpu_sn, P.main_board_sn].filter(x => x && x.trim().length >= 4) : [];
-  let pcb = [];
-  if (parts.length) { const { data } = await sb.from('pcb_defects').select('label,cat,part_sn,found_date,status').in('part_sn', parts); pcb = data || []; }
-  obj = { tft, P, M, S, pcb, F: D.finds.filter(x => (x.tft_sn || '').toUpperCase() === tft) };
-  renderObj();
-}
-function renderObj() {
-  if (!obj) { $('graph').innerHTML = '<text x="320" y="116" text-anchor="middle" fill="#9ca3af" font-size="12">오른쪽에서 TFT를 찾거나, 가운데 조치 카드의 TFT 번호를 누르세요</text>'; return; }
-  const { tft, P, M, S, pcb, F } = obj, src = (S?.sources || '').split(',').filter(Boolean);
-  const loc = F.map(f => f.evidence?.['지금 위치']).find(Boolean);
-  const dark = src.includes('크린룸') || /_크린룸/.test(S?.sample_path || '');
-  const last = M[M.length - 1];
-  const N = [
-    [90, 35, '자재 출고', src.includes('자재') ? '자재 출고 이력 있음' : '이력 못 찾음', src.includes('자재')],
-    [320, 25, '크린룸 · 다크', dark ? '크린룸 기록 있음' : '기록 못 찾음', dark],
-    [550, 35, '조립 · 대장', P ? `${P.prod_no} · ${md(P.completed_date) || '완료일 없음'}` : '대장 줄 없음', !!P],
-    [70, 115, '부품', P ? `CPU ${P.cpu_sn || '-'}`.slice(0, 22) : '-', !!P],
-    [570, 115, '지금 위치', loc || (last ? '출하완료' : src.includes('출하공정') ? '출하공정' : src.includes('조립공정') ? '조립공정' : '-'), true, F.some(f => LIVE.includes(f.status))],
-    [90, 195, 'PCB 불량', pcb.length ? pcb.map(x => x.label).join(', ').slice(0, 22) : '연결된 불량 없음', pcb.length > 0, pcb.length > 0],
-    [320, 205, '검사 · 출하', last ? `${md(last.ship_date)} · ${last.detector_sn}` : (src.includes('출하공정') ? '검사대기 · 출하공정' : '출하 전'), !!last || src.includes('출하공정')],
-    [550, 195, '필드 · RMA', '연구소 시스템 (연결 예정)', false],
-  ];
-  let g = '<g stroke="#cbd5e1" stroke-width="1.5">' + N.map(([x, y]) => `<line x1="320" y1="115" x2="${x}" y2="${y}"/>`).join('') + '</g><g font-size="11" text-anchor="middle">';
-  N.forEach(([x, y, t, s, on, warn], i) => {
-    const col = on ? (warn ? '#b45309' : '#0b0b0c') : '#9ca3af';
-    g += `<rect x="${x - 70}" y="${y - 18}" width="140" height="36" rx="18" fill="${warn ? '#fef3c7' : '#fff'}" stroke="${warn ? '#f59e0b' : '#e5e7eb'}"${i === 7 ? ' stroke-dasharray="4 3"' : ''}/><text x="${x}" y="${y - 2}" font-weight="700" fill="${col}">${esc(t)}</text><text x="${x}" y="${y + 11}" fill="${warn ? '#b45309' : '#9ca3af'}" font-size="9.5">${esc(s)}</text>`;
-  });
-  g += `<rect x="250" y="93" width="140" height="44" rx="10" fill="#0b0b0c"/><text x="320" y="112" fill="#fff" font-weight="700" font-size="13">TFT</text><text x="320" y="127" fill="#9ca3af" font-size="10">${esc(tft)}</text></g>`;
-  $('graph').innerHTML = g; $('objTag').textContent = tft;
-  const issues = F.filter(f => LIVE.includes(f.status));
-  $('sum').innerHTML = `<b>${esc(tft)}</b> — ${src.includes('자재') ? '자재 출고 이력 있음' : '자재 이력 못 찾음'} → ${dark ? '크린룸 기록' : '크린룸 기록 없음'} → ${P ? `조립관리대장 <b>${esc(P.prod_no)}</b> (${esc(P.model_name || '모델명 없음')}, 완료 ${esc(P.completed_date || '없음')})` : '<span class="w">대장 줄 없음</span>'} → ${last ? `<b>${esc(last.ship_date)}</b> 출하 (디텍터 ${esc(last.detector_sn)})` : esc(loc || '아직 출하 전')}.`
-    + (pcb.length ? ` 부품 PCB 불량 <b>${pcb.length}건</b> (${esc(pcb.map(x => x.label + ' ' + x.cat).join(', '))}).` : '')
-    + (issues.length ? ` <span class="w">확인 필요 ${issues.length}건: ${esc(issues.map(f => f.title).join(' / '))}</span>` : ' 에이전트가 찾은 문제 없음.');
-  const tl = [
-    [src.includes('자재') ? '' : 'off', '', '자재 출고', '서버 자재 출고 이력'],
-    [dark ? '' : 'off', '', '크린룸 · 다크 촬영', '크린룸 폴더'],
-    [P ? '' : 'off', P ? md(P.completed_date) : '', P ? `조립 · 대장 ${P.prod_no}` : '대장 줄 없음', P ? `대장 등록 ${md(P.created_at)} · F/W ${P.detector_fw || '-'} · MICOM ${P.micom_ver || '-'}` : ''],
-    ...pcb.map(x => ['w', md(x.found_date), `PCB 불량 ${x.label}`, `${x.cat} · ${x.part_sn}`]),
-    [loc ? 'w' : 'off', '', `지금 위치: ${loc || '-'}`, '에이전트가 서버 폴더에서 확인'],
-    ...M.map(x => ['', md(x.ship_date), '출하', `디텍터 ${x.detector_sn}${x.note ? ' · ' + x.note : ''}`]),
-    ...F.map(f => [LIVE.includes(f.status) ? 'w' : '', md(f.first_seen), `에이전트: ${rname(f.rule)}`, ST[f.status]]),
-    ['off', '이후', '필드 · RMA', '연구소 통합 이력 시스템 (연결 예정)'],
-  ];
-  $('tl').innerHTML = tl.map(([c, d, t, s]) => `<li class="${c}"><span class="d">${esc(d)}</span><span>${esc(t)}</span><span class="s">${esc(s)}</span></li>`).join('');
+function exportObj() {
+  if (!obj) return;
+  const rowsX = sortEv([...obj.all]).map(e => ({ 날짜: d10(e.at), 사건: e.kind, TFT: e.tft_sn, 제품: e.detector_sn, 출처: SRCKO[e.src] || e.src,
+    내용: Object.entries(e.detail || {}).filter(([k]) => !HIDE.has(k)).map(([k, v]) => `${k}: ${v}`).join(' / ') }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsX), ('이력 ' + obj.sn).slice(0, 31));
+  XLSX.writeFile(wb, `이력_${obj.sn}_${today}.xlsx`);
 }
 
-
-// ── LIVE · 다시 보기 — 에이전트가 단계마다 남기는 agent_event 를 실시간으로 받아 그림 ──
+// ════════ 실행 기록 (LIVE · 다시 보기) — 에이전트가 단계마다 남기는 agent_event 를 실시간으로 받아 그림 ════════
 const TL = [['start', '시작'], ['collect', '수집 · 대조'], ['reconcile', '정리'], ['publish', '발행'], ['drafting', 'AI 초안'], ['done', '완료']];
-let lastEvents = null, liveRunId = null, speed = 1, replayTimers = [], liveOn = false;
+let lastEvents = null, liveRunId = null, speed = 1, replayTimers = [], liveOn = false, cnt = { det: 0, dr: 0, pub: 0, res: 0 };
 const tsec = e => new Date(e.at).getTime() / 1000;
-function badge(cls, txt) { $('liveBadge').className = 'liveb ' + cls; $('liveBadge').querySelector('span').textContent = txt; }
+const drawer = on => { $('drawer').classList.toggle('on', on); $('dbg').classList.toggle('on', on); };
+function badge(cls, txt) { for (const id of ['liveBadge', 'liveBtn']) { $(id).className = 'liveb ' + cls; $(id).querySelector('span').textContent = txt; } }
 function countTo(id, to) { const el = $(id); if (!el) return; const from = +el.textContent || 0, t0 = performance.now(), d = 500 / speed;
   (function f(n) { const k = Math.min(1, (n - t0) / d); el.textContent = Math.round(from + (to - from) * k); if (k < 1) requestAnimationFrame(f); })(t0); }
 function buildTl() {
   $('tlx').querySelectorAll('.mk,.ml').forEach(x => x.remove());
-  TL.forEach(([k, n], i) => { const x = (i / (TL.length - 1)) * 100;
-    $('tlx').insertAdjacentHTML('beforeend', `<div class="mk" data-k="${k}" style="left:${x}%"></div><div class="ml" data-k="${k}" style="left:${x}%">${n}</div>`); });
+  TL.forEach(([k, n], i) => { const x = (i / (TL.length - 1)) * 100; $('tlx').insertAdjacentHTML('beforeend', `<div class="mk" data-k="${k}" style="left:${x}%"></div><div class="ml" data-k="${k}" style="left:${x}%">${n}</div>`); });
 }
 function tlStep(step) {
   const map = { start: 'start', collect: 'collect', collected: 'collect', detect: 'collect', reconcile: 'reconcile', resolve: 'reconcile', publish: 'publish', drafting: 'drafting', draft: 'drafting', brief: 'drafting', done: 'done', error: 'done' };
   const k = map[step]; if (!k) return; const idx = TL.findIndex(x => x[0] === k);
-  TL.forEach(([kk], i) => { const on = i <= idx; $('tlx').querySelectorAll(`[data-k="${kk}"]`).forEach(e => e.classList.toggle('on', on)); });
+  TL.forEach(([kk], i) => $('tlx').querySelectorAll(`[data-k="${kk}"]`).forEach(e => e.classList.toggle('on', i <= idx)));
   $('tlFill').style.width = (idx / (TL.length - 1)) * 100 + '%'; $('pcBar').style.width = (idx / (TL.length - 1)) * 100 + '%';
 }
 function streamAdd(e) {
   const d = new Date(e.at), tag = e.agent || ({ start: '시작', reconcile: '대조', publish: '발행', drafting: 'AI', draft: 'AI 초안', brief: '브리핑', resolve: '재확인', done: '완료', error: '오류' }[e.step] || e.step);
   const div = document.createElement('div');
   div.innerHTML = `<span class="t">${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}</span> <span class="${esc(e.level)}">${esc(tag)}</span> ${esc(e.msg)}`;
-  $('stream').appendChild(div); while ($('stream').children.length > 12) $('stream').firstChild.remove();
+  const s = $('stream'); s.appendChild(div); while (s.children.length > 80) s.firstChild.remove(); s.scrollTop = s.scrollHeight;
 }
-function cardAct(i) { document.querySelectorAll('.pipe .card').forEach((c, j) => c.classList.toggle('lact', j === i)); }
-function flowArrow(i) { const a = document.querySelectorAll('.pipe .arrow')[i]; if (!a) return;
-  for (let k = 0; k < 3; k++) setTimeout(() => { const d = document.createElement('span'); d.className = 'fd'; d.style.animationDuration = (900 / speed) + 'ms'; a.appendChild(d); setTimeout(() => d.remove(), 1000 / speed); }, k * 250 / speed); }
-function agEl(a) { return document.querySelector(`#agents .ag[data-ag="${a}"]`); }
-function agState(a, cls, count) { const el = agEl(a); if (!el) return; el.classList.remove('lwait', 'lrun', 'lok', 'lerr'); el.classList.add(cls);
-  if (count != null) { const c = el.querySelector('.c'); if (c) { c.id = c.id || 'agc-' + a; c.classList.toggle('w', count > 0); c.classList.toggle('z', !count); countTo(c.id, count); } } }
-function liveDraft(e) {
-  const d = document.createElement('div'); d.className = 'draft lnew';
-  d.innerHTML = `<div class="k"><b>🤖 AI 초안</b><span class="t">${esc(e.agent || '')}</span><span class="d">방금</span></div><p></p>`;
-  $('qlist').prepend(d); const p = d.querySelector('p'), txt = e.msg; let i = 0;
-  (function step() { i += 2; p.innerHTML = esc(txt.slice(0, i)) + (i < txt.length ? '<span class="cur"></span>' : ''); if (i < txt.length) replayTimers.push(setTimeout(step, 16 / speed)); })();
-}
-function pubFlash(n) { const li = document.querySelectorAll('#pubs .li')[n]; if (!li) return; li.classList.add('lflash'); setTimeout(() => li.classList.remove('lflash'), 900 / speed); }
-let cnt = { det: 0, dr: 0, pub: 0, res: 0 };
+const agEl = a => document.querySelector(`#agents .agr[data-ag="${a}"]`);
+function agState(a, cls, count) { const el = agEl(a); if (!el) return; el.classList.remove('lrun', 'lok', 'lerr'); if (cls) el.classList.add(cls);
+  if (count != null) { const v = el.querySelector('.v'); v.className = 'v ' + (count ? 'w' : 'z'); v.textContent = count ? count + '건' : '이상 없음'; } }
 function resetLive(first) {
   replayTimers.forEach(clearTimeout); replayTimers = [];
   $('stream').innerHTML = ''; cnt = { det: 0, dr: 0, pub: 0, res: 0 }; ['nDet', 'nDr', 'nPub', 'nRes'].forEach(i => $(i).textContent = 0);
   buildTl(); $('tlFill').style.width = 0; $('pcBar').style.width = 0;
-  document.querySelectorAll('#agents .ag[data-ag]').forEach(el => { if (el.dataset.ag !== 'all') { el.classList.add('lwait'); const c = el.querySelector('.c'); if (c) c.textContent = 0; } });
-  document.querySelectorAll('#pubs .resx').forEach(x => x.remove()); cardAct(-1);
-  if (first) { $('liveRunId').textContent = first.run_id; $('pcHost').firstChild.textContent = `💻 실행 PC: ${first.data?.host || '-'}`; }
+  if (first) { $('liveRunId').textContent = first.run_id; $('pcName').textContent = `💻 실행 PC: ${first.data?.host || '-'}`; }
 }
 function onEvent(e) {
   streamAdd(e); tlStep(e.step);
   switch (e.step) {
-    case 'start': badge('', '실행 중'); cardAct(0); break;
+    case 'start': badge('run', '실행 중'); break;
     case 'collect': agState(e.agent, 'lrun'); break;
     case 'collected': if (e.level === 'error') agState(e.agent, 'lerr'); break;
-    case 'detect': agState(e.agent, e.data?.skip ? 'lwait' : 'lok', e.data?.count ?? 0); cnt.det += e.data?.count || 0; countTo('nDet', cnt.det); break;
-    case 'reconcile': flowArrow(0); cardAct(1); break;
-    case 'resolve': cnt.res++; countTo('nRes', cnt.res); $('pubs').insertAdjacentHTML('beforeend', `<div class="resx">✓ <b>재확인</b> — ${esc(e.msg)}</div>`); break;
-    case 'publish': flowArrow(1); cardAct(2); pubFlash(0); cnt.pub += e.data?.count || 0; countTo('nPub', cnt.pub); break;
-    case 'drafting': cardAct(1); break;
-    case 'draft': liveDraft(e); cnt.dr++; countTo('nDr', cnt.dr); break;
-    case 'brief': cardAct(2); pubFlash(1); break;
-    case 'done': badge('done', '완료'); cardAct(-1); break;
-    case 'error': badge('err', '오류 — ' + e.msg); cardAct(-1); break;
+    case 'detect': agState(e.agent, e.data?.skip ? '' : 'lok', e.data?.count ?? 0); cnt.det += e.data?.count || 0; countTo('nDet', cnt.det); break;
+    case 'resolve': cnt.res++; countTo('nRes', cnt.res); break;
+    case 'publish': cnt.pub += e.data?.count || 0; countTo('nPub', cnt.pub); break;
+    case 'draft': cnt.dr++; countTo('nDr', cnt.dr); break;
+    case 'done': badge('done', '완료'); break;
+    case 'error': badge('err', '오류 — ' + e.msg); break;
   }
 }
 function showStatic(ev) {   // 지난 실행을 애니메이션 없이 결과만
   resetLive(ev[0]);
   ev.forEach(e => { streamAdd(e); tlStep(e.step); if (e.step === 'detect') cnt.det += e.data?.count || 0; if (e.step === 'draft') cnt.dr++; if (e.step === 'resolve') cnt.res++; if (e.step === 'publish') cnt.pub += e.data?.count || 0; });
   $('nDet').textContent = cnt.det; $('nDr').textContent = cnt.dr; $('nPub').textContent = cnt.pub; $('nRes').textContent = cnt.res;
-  document.querySelectorAll('#agents .ag').forEach(el => el.classList.remove('lwait'));
   const last = ev[ev.length - 1], fin = last.step === 'done' || last.step === 'error';
-  badge(fin ? (last.step === 'done' ? 'done' : 'err') : '', fin ? `지난 실행 ${md(last.at)} ${hm(new Date(last.at))} ${last.step === 'done' ? '완료' : '오류'}` : '실행 중');
+  badge(fin ? (last.step === 'done' ? 'done' : 'err') : 'run', fin ? `${md(last.at)} ${hm(new Date(last.at))} 실행 ${last.step === 'done' ? '완료' : '오류'}` : '실행 중');
   $('liveDur').textContent = `${Math.round(tsec(last) - tsec(ev[0]))}초 · 이벤트 ${ev.length}개`;
-  renderAgents();   // 숫자 원래대로
+  renderAgents();
 }
 function replay() {
-  if (!lastEvents?.length) { toast('아직 다시 볼 실행 기록이 없어요 (오늘 17:30 실행부터 쌓여요)', true); return; }
+  if (!lastEvents?.length) { toast('아직 다시 볼 실행 기록이 없어요 (17:30 실행부터 쌓여요)', true); return; }
   if (liveOn) { toast('지금 실제로 실행 중이에요', true); return; }
-  resetLive(lastEvents[0]); const t0 = tsec(lastEvents[0]); let acc = 0, prev = t0;
+  resetLive(lastEvents[0]); renderAgents(); const t0 = tsec(lastEvents[0]); let acc = 0, prev = t0;
   lastEvents.forEach(e => { const gap = Math.min(2.5, Math.max(.35, tsec(e) - prev)); prev = tsec(e); acc += gap; replayTimers.push(setTimeout(() => onEvent(e), acc * 1000 / speed)); });
   replayTimers.push(setTimeout(() => showStatic(lastEvents), (acc + 2) * 1000 / speed));
 }
@@ -581,44 +612,65 @@ async function loadLastRun() {
 async function initLive() {
   buildTl();
   lastEvents = await loadLastRun();
-  if (lastEvents) showStatic(lastEvents); else { badge('idle', '실행 기록 대기'); $('stream').innerHTML = '<div><span class="t">--:--:--</span> 오늘 17:30 실행부터 여기에 실시간으로 흘러요</div>'; }
+  if (lastEvents) showStatic(lastEvents); else { badge('idle', '실행 기록 대기'); $('stream').innerHTML = '<div><span class="t">--:--:--</span> 17:30 실행부터 여기에 실시간으로 흘러요</div>'; }
   sb.channel('agent-live').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'agent_event' }, async p => {
     const e = p.new;
-    if (e.run_id !== liveRunId) { liveRunId = e.run_id; liveOn = true; speed = 1; lastEvents = []; resetLive(e); }
+    if (e.run_id !== liveRunId) { liveRunId = e.run_id; liveOn = true; speed = 1; lastEvents = []; resetLive(e); if (!document.hidden) drawer(true); }
     lastEvents.push(e); onEvent(e);
     if (e.step === 'done' || e.step === 'error') { liveOn = false; setTimeout(async () => { await load(); renderAll(); showStatic(lastEvents); }, 1800); }
   }).subscribe();
 }
 $('replayBtn').onclick = replay;
-document.querySelectorAll('.btn.sp').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('.btn.sp').forEach(x => x.classList.toggle('on', x === b)); });
+document.querySelectorAll('.btn.sp').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('.btn.sp').forEach(x => x.style.background = x === b ? 'var(--soft)' : ''); });
+$('liveBtn').onclick = () => drawer(true); $('dClose').onclick = () => drawer(false); $('dbg').onclick = () => drawer(false);
 
-function renderAll() { renderTop(); renderAgents(); renderQueue(); renderPubs(); renderObj(); }
-
+// ════════ 이벤트 ════════
+function setMode(m) { if (mode === m) return; mode = m; lfilt = 'all'; renderLeft(); }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-ag],[data-k],[data-x],[data-id],[data-pub],[data-tft],[data-st]'); if (!t) return;
-  if (t.dataset.ag) { agentFilt = t.dataset.ag; renderAll(); }
-  else if (t.dataset.x) { agentFilt = 'all'; renderAll(); }
-  else if (t.dataset.k) { stFilt = t.dataset.k; renderQueue(); }
-  else if (t.dataset.st) { stFilt = t.dataset.st; agentFilt = 'all'; renderAll(); }
-  else if (t.dataset.id) decide(+t.dataset.id, t.dataset.d);
-  else if (t.dataset.pub) showText(t.dataset.pub);
-  else if (t.dataset.tft) { openObj(t.dataset.tft); document.querySelector('.bottom').scrollIntoView({ behavior: 'smooth' }); }
+  const t = e.target.closest('[data-mode],[data-st],[data-agx],[data-lf],[data-fid],.r1[data-i],[data-ag],[data-id],[data-pub],[data-t],[data-p],[data-fopen],#objX'); if (!t) return;
+  const ds = t.dataset;
+  if (ds.mode) setMode(ds.mode);
+  else if (ds.st) { stFilt = ds.st; renderLeftHead(); renderTodo(); }
+  else if (ds.agx) { agentFilt = 'all'; renderAll(); }
+  else if (ds.lf) { lfilt = ds.lf; renderLeftHead(); loadList(true); }
+  else if (ds.fid) openFind(+ds.fid);
+  else if (ds.i != null && t.matches('.r1')) { const r = rows[+ds.i]; if (r) openObj(mode, r[LM[mode].key]); }
+  else if (ds.ag) { agentFilt = agentFilt === ds.ag ? 'all' : ds.ag; mode = 'todo'; stFilt = 'open'; renderAll(); renderLeft(); }
+  else if (ds.id) decide(+ds.id, ds.d);
+  else if (ds.pub) showText(ds.pub);
+  else if (ds.t) openObj('tft', ds.t);
+  else if (ds.p) openObj('prod', ds.p);
+  else if (ds.fopen) { mode = 'todo'; const f = D.finds.find(x => x.id === +ds.fopen); if (f) stFilt = f.status; renderLeft(); openFind(+ds.fopen); }
+  else if (t.id === 'objX') exportObj();
 });
-$('qGo').onclick = () => $('q').value.trim() && openObj($('q').value);
-$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) openObj(e.target.value); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+$('rows').addEventListener('scroll', () => { const r = $('rows'); if (mode !== 'todo' && r.scrollTop + r.clientHeight > r.scrollHeight - 400) loadList(false); });
+$('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => loadList(true), 350); });
+$('xlsx').onclick = exportList;
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeAll(); drawer(false); return; }
+  if (e.target.matches('input,textarea') || document.querySelector('.modal.show')) return;
+  if (mode === 'todo' && sel?.k === 'find') {
+    const k = e.key.toLowerCase();
+    if (k === 'a') decide(sel.id, 'approved'); else if (k === 'h') decide(sel.id, 'held');
+    else if (e.key === 'ArrowDown' || k === 'j') { e.preventDefault(); stepTodo(1); } else if (e.key === 'ArrowUp' || k === 'k') { e.preventDefault(); stepTodo(-1); }
+  }
+});
 
 (async () => {
   try {
     await ensureViewAccess();
     await load();
-    renderAll();
+    const p = new URLSearchParams(location.search);
+    if (p.get('tft') || p.get('tab') === 'tft') mode = 'tft'; else if (p.get('sn') || p.get('tab') === 'prod') mode = 'prod';
+    renderAll(); renderLeft();
     initLive().catch(() => {});
-    const q = new URLSearchParams(location.search).get('tft') || D.finds.find(x => LIVE.includes(x.status) && x.tft_sn)?.tft_sn;
-    if (q) openObj(q);
+    if (p.get('tft')) openObj('tft', p.get('tft').toUpperCase());
+    else if (p.get('sn')) openObj('prod', p.get('sn').toUpperCase());
+    else if (mode === 'todo') { const f = todoList()[0]; if (f) openFind(f.id); else $('mid').innerHTML = '<div class="empty">확인할 건이 없어요 👍<br>위 「TFT」 · 「제품」에서 이력을 찾아볼 수 있어요</div>'; }
+    else $('mid').innerHTML = '<div class="empty">왼쪽 목록에서 하나를 고르면<br>입고 → 조립 → 출하 → RMA 이력이 여기에 나와요</div>';
   } catch (e) {
-    $('live').innerHTML = '<span class="dot b"></span><span>불러오기 실패</span>';
-    $('qlist').innerHTML = `<div class="empty">데이터를 불러오지 못했어요<br><span class="mono">${esc(e.message || e)}</span></div>`;
+    badge('err', '불러오기 실패');
+    $('mid').innerHTML = `<div class="empty">데이터를 불러오지 못했어요<br><span class="mono">${esc(e.message || e)}</span></div>`;
   }
 })();
 </script>
