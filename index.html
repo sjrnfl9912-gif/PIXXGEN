@@ -57,6 +57,7 @@
             <button role="menuitem" id="helpBtn">❓ 사용법</button>
             <button role="menuitem" id="changelogBtn">🆕 업데이트 내역</button>
             <button role="menuitem" id="agentBtn" onclick="location.href='agent.html'">🤖 제조 에이전트</button>
+            <button role="menuitem" id="ontologyBtn" onclick="location.href='ontology.html'">🧭 온톨로지 탐색</button>
             <hr>
             <button role="menuitem" id="manualRunBtn">⚡ 수동 실행</button>
             <button role="menuitem" id="backupBtn">📥 백업</button>
@@ -547,6 +548,13 @@
           <!-- ▼ 새 항목은 이 아래에 추가 -->
 
           <div class="cl-entry">
+            <div class="cl-date">2026-12-02</div>
+            <ul class="cl-list">
+              <li><b>🧭 온톨로지 탐색 (엑셀 여러 개를 하나로)</b> — 「⋯ 더보기 → 🧭 온톨로지 탐색」. TFT 입고 관리대장(12종) · 조립관리대장 · 검사포장 출하이력 · TFT 매칭 · RMA 관리대장 · 옛 출하이력을 TFT 기준 / 제품 S/N 기준으로 한 화면에서 봅니다. 하나를 누르면 입고 → 조립 → 출하 → RMA → 부품 교체가 시간순으로 이어지고, 걸러 본 목록은 엑셀로 받을 수 있습니다. 원본 엑셀은 매일 16:50 읽기만 해서 반영합니다(고치지 않음).</li>
+            </ul>
+          </div>
+
+          <div class="cl-entry">
             <div class="cl-date">2026-12-01</div>
             <ul class="cl-list">
               <li><b>🔴 제조 에이전트 LIVE · 다시 보기</b> — 에이전트 화면을 켜 두면 17:30 실행이 실시간으로 보입니다(에이전트별 수집 → 감지 건수 → 자동 해결 → 발행 → AI 초안 → 브리핑, 실행 로그 · 타임라인). 「▶ 지난 실행 다시 보기」로 마지막 실행을 1× · 3× 속도로 다시 재생할 수 있습니다.</li>
@@ -806,6 +814,6 @@
   <button class="fab-bottom" id="fabBottom" title="맨 아래로">⬇</button>
 
   <!-- Scripts -->
-  <script type="module" src="js/main.js?v=20261202a"></script>
+  <script type="module" src="js/main.js?v=20261202b"></script>
 </body>
 </html>

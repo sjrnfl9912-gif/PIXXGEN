@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PIXX 온톨로지 탐색</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--ink:#0b0b0c;--t2:#4b5563;--t3:#9ca3af;--line:#e5e7eb;--bg:#fafafa;--soft:#f3f4f6;--ok:#16a34a;--okbg:#dcfce7;--warn:#d97706;--warnbg:#fef3c7;--bad:#dc2626;--badbg:#fee2e2;--blue:#2563eb;--bluebg:#dbeafe}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Malgun Gothic",system-ui,sans-serif;font-size:13px}
+button{font-family:inherit}.mono{font-family:Consolas,"D2Coding",monospace}
+main{max-width:1500px;margin:0 auto;padding:20px 26px 40px}
+.top{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+h1{margin:0;font-size:21px}.sub{color:var(--t2);margin-top:4px}
+.links{margin-left:auto;display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-size:12px;cursor:pointer;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--t3)}.btn.dark{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
+.srcs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.src{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12px}
+.src b{font-size:15px;margin-left:4px}.src small{color:var(--t3);display:block;font-size:10.5px}
+.src.arrow{border:0;background:none;color:var(--t3);font-size:18px;padding:8px 0;align-self:center}
+.src.hub{background:var(--ink);color:#fff;border-color:var(--ink)}.src.hub small{color:#9ca3af}
+.wrap{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.tabs{display:flex;gap:4px;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-size:13px;cursor:pointer;font-weight:700;color:var(--t2)}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs button small{font-weight:500;opacity:.7;margin-left:4px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.bar input{flex:1;min-width:220px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+.bar input:focus{outline:none;border-color:var(--ink)}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 10px;font-size:11.5px;cursor:pointer;color:var(--t2)}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;color:var(--t3);font-weight:700;font-size:11px;padding:6px 6px;border-bottom:1.5px solid var(--line);white-space:nowrap;background:#fff;position:sticky;top:0}
+td{padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.row{cursor:pointer}tr.row:hover td{background:#fcfcfc}tr.row.sel td{background:var(--soft)}
+.tbl{max-height:640px;overflow:auto}
+.n{font-weight:800;text-align:center}.n.w{color:var(--warn)}.n.b{color:var(--bad)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:0 5px;margin:1px 2px 1px 0;font-size:11px;font-family:Consolas,monospace;background:#fff}
+.tag.k{border-color:#bfdbfe;background:var(--bluebg);color:#1e40af;cursor:pointer}
+.kind{font-size:11px;color:var(--t2)}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--t3);font-size:11.5px}
+.empty{color:var(--t3);text-align:center;padding:30px 0}
+/* 상세 */
+.dh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.otype{font-size:11px;font-weight:800;border-radius:6px;padding:2px 8px;background:var(--okbg);color:var(--ok)}
+.otype.p{background:var(--bluebg);color:var(--blue)}
+.oname{font-size:26px;font-weight:900;margin:6px 0 2px;word-break:break-all}
+.osub{color:var(--t2)}
+.lane{margin:14px 0 6px;font-size:11px;color:var(--t3);font-weight:700}
+.chain{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.node{border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12px;background:#fff;cursor:pointer}
+.node b{display:block;font-family:Consolas,monospace}.node small{color:var(--t3);font-size:10.5px}
+.node.me{background:var(--ink);color:#fff;border-color:var(--ink);cursor:default}.node.me small{color:#9ca3af}
+.node.rma{border-color:#fca5a5;background:#fef2f2}
+.chain .ar{color:var(--t3)}
+.tl{list-style:none;margin:10px 0 0;padding:0 0 0 18px;position:relative}
+.tl:before{content:"";position:absolute;left:6px;top:4px;bottom:4px;width:2px;background:var(--line)}
+.tl li{position:relative;padding:0 0 12px}
+.tl li:before{content:"";position:absolute;left:-17px;top:3px;width:10px;height:10px;border-radius:50%;background:#fff;border:2.5px solid var(--ink)}
+.tl li.in:before{border-color:#7c3aed}.tl li.ship:before{border-color:var(--blue)}.tl li.rma:before{border-color:var(--bad)}.tl li.swap:before{border-color:var(--warn)}.tl li.asm:before{border-color:var(--ok)}
+.tl .h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tl .d{color:var(--t3);font-size:11.5px;width:78px;flex:none}
+.tl .w{font-weight:800}.tl .s{margin-left:auto;font-size:10.5px;color:var(--t3);border:1px solid var(--line);border-radius:5px;padding:0 6px}
+.tl .b{margin:3px 0 0 86px;color:var(--t2);font-size:12px;line-height:1.55;word-break:break-all}
+.tl .b em{font-style:normal;color:var(--ink);font-weight:700}
+.note{font-size:10.5px;color:var(--t3);margin-top:12px;line-height:1.6}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:700;padding:8px 16px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}.toast.bad{background:var(--bad)}
+#viewGateBg{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:20}
+#viewGateBg.show{display:flex}
+#viewGateBg .box{width:min(380px,92vw);background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+#viewGateBg input{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;margin:6px 0}
+#viewGateErr{color:var(--bad);font-size:12px;min-height:16px}
+@media (max-width:1100px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>온톨로지 탐색 — 엑셀 여러 개를 하나로</h1>
+      <div class="sub">TFT 입고 관리대장 · 조립관리대장 · 출하이력 · TFT 매칭 · RMA 관리대장 · 옛 출하이력을 TFT와 제품(디텍터) S/N으로 묶어 한 번에 봅니다</div></div>
+    <div class="links"><a class="btn" href="./">← 출하 관리</a><a class="btn" href="agent.html">🤖 제조 에이전트</a></div>
+  </div>
+  <div class="srcs" id="srcs"></div>
+
+  <div class="wrap">
+    <section class="card">
+      <div class="tabs"><button data-m="tft" class="on">TFT 기준<small id="cTft"></small></button><button data-m="prod">제품 S/N 기준<small id="cProd"></small></button></div>
+      <div class="bar"><input id="q" placeholder="TFT · 디텍터 S/N · 출하처 일부만 넣어도 돼요"><button class="btn dark" id="xlsx">⬇ 엑셀로 받기</button></div>
+      <div class="chips" id="chips"></div>
+      <div class="tbl" style="margin-top:8px"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+      <div class="pager"><span id="pinfo"></span><span><button class="btn" id="prev">‹ 이전</button> <button class="btn" id="next">다음 ›</button></span></div>
+    </section>
+    <section class="card" id="detail"><div class="empty">왼쪽 목록에서 TFT나 제품을 누르면<br>거쳐 간 제품 · TFT와 입고 → 조립 → 출하 → RMA → 부품 교체 이력이 시간순으로 나와요</div></section>
+  </div>
+  <div class="note">데이터는 매일 자동 갱신돼요 (16:30 출하이력 · 16:40 TFT 매칭 · 16:50 RMA · TFT 입고 관리대장). 원본 엑셀은 읽기만 하고 고치지 않아요. 디텍터 1대에 TFT가 바뀐 기록은 RMA 관리대장의 「TFT 교체후」 칸(2026~)에서만 나와요 — 그 전 교체 이력은 기록이 없어요.</div>
+</main>
+<div id="viewGateBg"><div class="box"><h3>🔒 PIXX 온톨로지 탐색</h3><p style="color:var(--t2);font-size:12px">사내 전용입니다. 보기 비밀번호를 입력하세요.</p>
+  <input type="password" id="viewGateInput" inputmode="numeric" placeholder="보기 비밀번호"><div id="viewGateErr"></div>
+  <button class="btn dark" id="viewGateOk">열기</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { getSupabase } from './js/config.js';
+import { ensureViewAccess } from './js/services/viewgate.js';
+const sb = getSupabase();
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const md = s => s ? String(s).slice(0, 10) : '';
+const PAGE = 100;
+function toast(m, bad) { const t = $('toast'); t.textContent = m; t.className = 'toast on' + (bad ? ' bad' : ''); setTimeout(() => t.className = 'toast', 1600); }
+
+const MODES = {
+  tft: { view: 'ont_tft', key: 'tft_sn', order: 'last_at',
+    filters: [['all', '전체'], ['multi', '제품 2개 이상'], ['rma', 'RMA 있음'], ['stock', '입고만 (제품 없음)'], ['nointake', '입고대장 없음'], ['noledger', '조립대장 없음']],
+    head: ['TFT S/N', '종류', '입고대장 상태', '제품', '거쳐 간 제품(디텍터)', 'RMA', '조립', '처음', '마지막', '마지막 사건'],
+    row: r => [`<span class="mono">${esc(r.tft_sn)}</span>`, `<span class="kind">${esc(r.family || '')}</span>`, r.in_intake ? `<span class="kind">${esc(r.intake_status || '표시 없음')}</span>` : '<span class="kind" style="color:var(--warn)">입고대장 없음</span>',
+      `<div class="n ${r.products > 1 ? 'w' : ''}">${r.products}</div>`,
+      (r.detectors || []).slice(0, 4).map(d => `<span class="tag">${esc(d)}</span>`).join('') + ((r.detectors || []).length > 4 ? ` +${r.detectors.length - 4}` : ''),
+      `<div class="n ${r.rma_cnt ? 'b' : ''}">${r.rma_cnt || ''}</div>`, r.in_ledger ? '✓' : '<span style="color:var(--t3)">-</span>', md(r.first_at), md(r.last_at), `<span class="kind">${esc(r.last_kind)}</span>`],
+    apply: (q, f, s) => { if (f === 'multi') q = q.gte('products', 2); if (f === 'rma') q = q.gt('rma_cnt', 0); if (f === 'noledger') q = q.eq('in_ledger', false);
+      if (f === 'stock') q = q.eq('in_intake', true).eq('products', 0); if (f === 'nointake') q = q.eq('in_intake', false);
+      if (s) q = q.or(`tft_sn.ilike.*${s}*,detectors.cs.{${s}}`); return q; },
+    xlsx: r => ({ 'TFT S/N': r.tft_sn, '종류': r.family, '입고대장': r.in_intake ? 'O' : '', '입고대장 상태': r.intake_status, '제품 수': r.products, '거쳐 간 제품': (r.detectors || []).join(', '), 'RMA 횟수': r.rma_cnt, '조립대장': r.in_ledger ? 'O' : '', '처음': md(r.first_at), '마지막': md(r.last_at), '마지막 사건': r.last_kind }) },
+  prod: { view: 'ont_product', key: 'detector_sn', order: 'last_at',
+    filters: [['all', '전체'], ['swap', 'TFT 2장 이상 (교체)'], ['rma', 'RMA 있음'], ['rma2', 'RMA 2회 이상']],
+    head: ['디텍터 S/N', '품명', '국가', '출하처', 'TFT', '거쳐 간 TFT', 'RMA', '마지막', '마지막 사건'],
+    row: r => [`<span class="mono">${esc(r.detector_sn)}</span>`, esc(r.product), esc(r.country), esc((r.customer || '').slice(0, 22)),
+      `<div class="n ${r.tfts > 1 ? 'w' : ''}">${r.tfts}</div>`, (r.tft_list || []).slice(0, 3).map(d => `<span class="tag">${esc(d)}</span>`).join(''),
+      `<div class="n ${r.rma_cnt ? 'b' : ''}">${r.rma_cnt || ''}</div>`, md(r.last_at), `<span class="kind">${esc(r.last_kind)}</span>`],
+    apply: (q, f, s) => { if (f === 'swap') q = q.gte('tfts', 2); if (f === 'rma') q = q.gt('rma_cnt', 0); if (f === 'rma2') q = q.gte('rma_cnt', 2);
+      if (s) q = q.or(`detector_sn.ilike.*${s}*,customer.ilike.*${s}*,tft_list.cs.{${s}}`); return q; },
+    xlsx: r => ({ '디텍터 S/N': r.detector_sn, '품명': r.product, '국가': r.country, '출하처': r.customer, 'TFT 수': r.tfts, '거쳐 간 TFT': (r.tft_list || []).join(', '), 'RMA 횟수': r.rma_cnt, '처음': md(r.first_at), '마지막': md(r.last_at), '마지막 사건': r.last_kind }) },
+};
+let mode = 'tft', filt = 'all', page = 0, rows = [], total = 0, sel = null, timer = 0;
+const clean = s => s.trim().toUpperCase().replace(/[^A-Z0-9가-힣\- ]/g, '');
+
+function query(m, from, to) {
+  const M = MODES[m]; let q = sb.from(M.view).select('*', { count: 'exact' });
+  q = M.apply(q, filt, clean($('q').value));
+  return q.order(M.order, { ascending: false, nullsFirst: false }).range(from, to);
+}
+async function load() {
+  const M = MODES[mode];
+  $('thead').innerHTML = '<tr>' + M.head.map(h => `<th>${h}</th>`).join('') + '</tr>';
+  $('chips').innerHTML = M.filters.map(([k, l]) => `<button data-f="${k}" class="${filt === k ? 'on' : ''}">${l}</button>`).join('');
+  $('tbody').innerHTML = `<tr><td colspan="${M.head.length}" class="empty">불러오는 중…</td></tr>`;
+  const { data, count, error } = await query(mode, page * PAGE, page * PAGE + PAGE - 1);
+  if (error) { $('tbody').innerHTML = `<tr><td colspan="${M.head.length}" class="empty">불러오지 못했어요 — ${esc(error.message)}</td></tr>`; return; }
+  rows = data || []; total = count || 0;
+  $('tbody').innerHTML = rows.map((r, i) => `<tr class="row ${sel === r[M.key] ? 'sel' : ''}" data-i="${i}">${M.row(r).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')
+    || `<tr><td colspan="${M.head.length}" class="empty">없어요</td></tr>`;
+  $('pinfo').textContent = `${total.toLocaleString()}개 중 ${total ? page * PAGE + 1 : 0}–${Math.min(total, page * PAGE + PAGE)}`;
+  $('prev').disabled = page === 0; $('next').disabled = (page + 1) * PAGE >= total;
+}
+async function counts() {
+  const c = async (t, f) => { let q = sb.from(t).select('*', { count: 'exact', head: true }); if (f) q = f(q); const r = await q; return r.count ?? 0; };
+  const [i, p, s, m, r, l, t, d] = await Promise.all([c('tft_intake'), c('production'), c('shipment'), c('tft_match'), c('rma_record'), c('legacy_ship'), c('ont_tft'), c('ont_product')]);
+  $('srcs').innerHTML = [['TFT 입고 관리대장 (12종)', i], ['조립관리대장', p], ['검사포장 출하이력', s], ['TFT 매칭 (출하 폴더)', m], ['RMA 관리대장', r], ['옛 출하이력', l]]
+    .map(([n, v]) => `<div class="src"><small>${n}</small><b>${v.toLocaleString()}</b>줄</div>`).join('')
+    + `<div class="src arrow">→</div><div class="src hub"><small>하나로</small>TFT <b>${t.toLocaleString()}</b> · 제품 <b>${d.toLocaleString()}</b></div>`;
+  $('cTft').textContent = t.toLocaleString(); $('cProd').textContent = d.toLocaleString();
+}
+
+// ── 상세: 계보 + 타임라인 ──
+const KCLS = k => /RMA/.test(k) ? 'rma' : /교체/.test(k) ? 'swap' : /출하/.test(k) ? 'ship' : /조립/.test(k) ? 'asm' : /입고/.test(k) ? 'in' : '';
+async function events(filter) { const { data } = await filter(sb.from('ont_event').select('*')).limit(500); return data || []; }
+function evHtml(e) {
+  const d = e.detail || {}, who = [e.tft_sn && `TFT <em>${esc(e.tft_sn)}</em>`, e.detector_sn && `제품 <em>${esc(e.detector_sn)}</em>`].filter(Boolean).join(' · ');
+  const kv = Object.entries(d).map(([k, v]) => `${esc(k)} <em>${esc(v)}</em>`).join(' · ');
+  return `<li class="${KCLS(e.kind)}"><div class="h"><span class="d">${md(e.at) || '날짜 없음'}</span><span class="w">${esc(e.kind)}</span><span class="s">${esc(e.src)}</span></div><div class="b">${who}${kv ? '<br>' + kv : ''}</div></li>`;
+}
+const sortEv = a => a.sort((x, y) => String(x.at || '').localeCompare(String(y.at || '')));
+async function openTft(t) {
+  sel = t; const ev = await events(q => q.eq('tft_sn', t));
+  const dets = [...new Set(ev.map(e => e.detector_sn).filter(Boolean))];
+  const more = dets.length ? await events(q => q.in('detector_sn', dets).is('tft_sn', null)) : [];
+  const all = sortEv([...ev, ...more]);
+  const firstAt = d => all.find(e => e.detector_sn === d)?.at;
+  const chain = dets.sort((a, b) => String(firstAt(a)).localeCompare(String(firstAt(b))));
+  const rmaOf = d => all.filter(e => e.detector_sn === d && e.kind === 'RMA 접수').length;
+  const asm = ev.find(e => e.kind === '조립'), inn = ev.find(e => e.kind === '자재 입고');
+  $('detail').innerHTML = `<div class="dh"><span class="otype">◆ TFT</span></div><div class="oname mono">${esc(t)}</div>
+    <div class="osub">${inn ? `${esc(inn.detail?.['종류'] || '')} · 입고 ${md(inn.at)} · 대장 상태 ${esc(inn.detail?.['대장 상태'] || '표시 없음')} · ` : '입고대장 기록 없음 · '}${asm ?`조립 ${esc(asm.detail?.['생산번호'] || '')} · ${esc(asm.detail?.['모델'] || '')} · ` : '조립관리대장 기록 없음 · '}거쳐 간 제품 <b>${chain.length}</b>대 · RMA <b>${all.filter(e => e.kind === 'RMA 접수').length}</b>회</div>
+    <div class="lane">계보 — 이 TFT가 들어갔던 제품 (시간순)</div>
+    <div class="chain"><div class="node me"><b>${esc(t)}</b><small>TFT</small></div>${chain.map(d => `<span class="ar">→</span><div class="node ${rmaOf(d) ? 'rma' : ''}" data-p="${esc(d)}"><b>${esc(d)}</b><small>${md(firstAt(d))}${rmaOf(d) ? ` · RMA ${rmaOf(d)}` : ''}</small></div>`).join('') || '<span class="kind">연결된 제품 없음</span>'}</div>
+    <div class="lane">이력 — 입고 → 조립 → 출하 → RMA → 부품 교체</div><ul class="tl">${all.map(evHtml).join('') || '<li>기록 없음</li>'}</ul>`;
+  markSel();
+}
+async function openProd(d) {
+  sel = d; const ev = await events(q => q.eq('detector_sn', d));
+  const tfts = [...new Set(ev.map(e => e.tft_sn).filter(Boolean))];
+  const more = tfts.length ? await events(q => q.in('tft_sn', tfts).is('detector_sn', null)) : [];
+  const all = sortEv([...ev, ...more]);
+  const firstAt = t => all.find(e => e.tft_sn === t)?.at;
+  const chain = tfts.sort((a, b) => String(firstAt(a)).localeCompare(String(firstAt(b))));
+  const ship = [...ev].reverse().find(e => /출하/.test(e.kind) && (e.detail?.['업체'] || e.detail?.['국가']));
+  $('detail').innerHTML = `<div class="dh"><span class="otype p">◆ 제품 (디텍터)</span></div><div class="oname mono">${esc(d)}</div>
+    <div class="osub">${ship ? `${esc(ship.detail['품명'] || '')} · ${esc(ship.detail['국가'] || '')} · ${esc(ship.detail['업체'] || '')} · ` : ''}거쳐 간 TFT <b>${chain.length}</b>장 · RMA <b>${ev.filter(e => e.kind === 'RMA 접수').length}</b>회</div>
+    <div class="lane">계보 — 이 제품에 들어갔던 TFT (시간순, 교체 포함)</div>
+    <div class="chain"><div class="node me" style="background:var(--blue);border-color:var(--blue)"><b>${esc(d)}</b><small>제품</small></div>${chain.map(t => `<span class="ar">→</span><div class="node" data-t="${esc(t)}"><b>${esc(t)}</b><small>${md(firstAt(t))}</small></div>`).join('') || '<span class="kind">기록된 TFT 없음</span>'}</div>
+    <div class="lane">이력 — 입고 → 조립 → 출하 → RMA → 부품 교체</div><ul class="tl">${all.map(evHtml).join('') || '<li>기록 없음</li>'}</ul>`;
+  markSel();
+}
+
+function markSel() { const k = MODES[mode].key; document.querySelectorAll('tr.row').forEach(tr => tr.classList.toggle('sel', rows[+tr.dataset.i]?.[k] === sel)); }   // 목록 다시 안 불러오고 표시만
+
+async function exportXlsx() {
+  const M = MODES[mode]; toast('엑셀 만드는 중…');
+  let all = [], from = 0;
+  while (from < 20000) { const { data, error } = await query(mode, from, from + 999); if (error) { toast('엑셀 실패: ' + error.message, true); return; } all = all.concat(data || []); if (!data || data.length < 1000) break; from += 1000; }
+  const ws = XLSX.utils.json_to_sheet(all.map(M.xlsx)); const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, mode === 'tft' ? 'TFT 기준' : '제품 기준');
+  if (sel) { const ev = await events(q => mode === 'tft' ? q.eq('tft_sn', sel) : q.eq('detector_sn', sel));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sortEv(ev).map(e => ({ 날짜: md(e.at), 사건: e.kind, TFT: e.tft_sn, 제품: e.detector_sn, 출처: e.src, 내용: Object.entries(e.detail || {}).map(([k, v]) => `${k}: ${v}`).join(' / ') }))), ('이력 ' + sel).slice(0, 31)); }
+  XLSX.writeFile(wb, `온톨로지_${mode === 'tft' ? 'TFT' : '제품'}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  toast(`✓ ${all.length.toLocaleString()}줄 받음`);
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-m],[data-f],tr.row,[data-p],[data-t]'); if (!t) return;
+  if (t.dataset.m) { mode = t.dataset.m; filt = 'all'; page = 0; document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b === t)); load(); }
+  else if (t.dataset.f) { filt = t.dataset.f; page = 0; load(); }
+  else if (t.matches('tr.row')) { const r = rows[+t.dataset.i]; mode === 'tft' ? openTft(r.tft_sn) : openProd(r.detector_sn); }
+  else if (t.dataset.p) openProd(t.dataset.p);
+  else if (t.dataset.t) openTft(t.dataset.t);
+});
+$('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { page = 0; load(); }, 350); });
+$('prev').onclick = () => { if (page > 0) { page--; load(); } };
+$('next').onclick = () => { page++; load(); };
+$('xlsx').onclick = exportXlsx;
+
+(async () => {
+  try {
+    await ensureViewAccess();
+    const p = new URLSearchParams(location.search);
+    counts(); await load();
+    if (p.get('tft')) openTft(p.get('tft').toUpperCase()); else if (p.get('sn')) openProd(p.get('sn').toUpperCase());
+  } catch (e) { $('tbody').innerHTML = `<tr><td class="empty">불러오지 못했어요 — ${esc(e.message || e)}</td></tr>`; }
+})();
+</script>
+</body>
+</html>
