@@ -120,6 +120,49 @@ svg text{font-family:inherit}
 #viewGateErr{color:var(--bad);font-size:12px;min-height:16px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:700;padding:8px 16px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}.toast.bad{background:var(--bad)}
+
+/* ── LIVE · 다시 보기 ── */
+.liveb{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:6px 12px;font-weight:800;font-size:12px;background:#fee2e2;color:var(--bad)}
+.liveb i{width:8px;height:8px;border-radius:50%;background:var(--bad);animation:lpulse 1.2s infinite}
+.liveb.done{background:#dcfce7;color:var(--ok)}.liveb.done i{background:var(--ok);animation:none}
+.liveb.idle{background:var(--soft);color:var(--t2)}.liveb.idle i{background:var(--t3);animation:none}
+.liveb.err{background:#fee2e2;color:var(--bad)}.liveb.err i{animation:none}
+@keyframes lpulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.5)}70%{box-shadow:0 0 0 9px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
+.btn.sp.on{border-color:var(--ink);font-weight:700}
+.runstrip{display:flex;gap:10px;align-items:center;margin:-6px 0 14px;flex-wrap:wrap}
+.pcchip{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-size:12px;display:flex;align-items:center;gap:8px}
+.pcchip.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset;font-weight:700}
+.pcchip.fut{border-style:dashed;color:var(--t3)}
+.pcchip .bar{width:90px;height:3px;border-radius:2px;background:var(--soft);overflow:hidden}.pcchip .bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .4s}
+.runmeta{font-size:11px;color:var(--t3);margin-left:auto}
+.card.lact{border-color:var(--ink);box-shadow:0 8px 28px rgba(0,0,0,.08);transition:.3s}
+.ag.lwait{opacity:.55}.ag.lwait .c{color:var(--t3)!important}
+.ag.lrun{border-color:var(--ink);background:#fcfcfc;opacity:1}
+.ag.lrun .h b:after{content:"";display:inline-block;width:9px;height:9px;margin-left:6px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:lsp .8s linear infinite;vertical-align:-1px}
+@keyframes lsp{to{transform:rotate(360deg)}}
+.ag.lok{border-color:#86efac;opacity:1}.ag.lerr{border-color:var(--bad);opacity:1}
+.arrow{position:relative}
+.arrow .fd{position:absolute;left:0;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--ink);animation:lflow .9s linear forwards;opacity:0}
+@keyframes lflow{0%{transform:translateX(0);opacity:0}20%{opacity:1}100%{transform:translateX(26px);opacity:0}}
+.draft.lnew{border-color:var(--ink);animation:lin .45s ease both}
+@keyframes lin{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+.draft .cur{display:inline-block;width:6px;height:13px;background:var(--ink);vertical-align:-2px;animation:lblink .8s steps(2) infinite}
+@keyframes lblink{50%{opacity:0}}
+.li.lflash .ic{background:var(--ink);color:#fff;transform:scale(1.12);transition:.25s}
+.resx{margin-top:8px;border:1px dashed #86efac;background:#f0fdf4;border-radius:10px;padding:9px 10px;font-size:12px;color:#166534;animation:lin .45s ease both}
+.livewrap{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin:4px 0 16px}
+.stream{height:220px;overflow:hidden;font-family:Consolas,"D2Coding",monospace;font-size:11.5px;line-height:1.75;background:#0b0b0c;color:#d1d5db;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;justify-content:flex-end}
+.stream div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:lin .25s ease both}
+.stream .t{color:#6b7280}.stream .ok{color:#4ade80}.stream .warn{color:#fbbf24}.stream .info{color:#60a5fa}.stream .error{color:#f87171}
+.tlx{position:relative;margin:14px 8px 30px}
+.tlx .rail{height:6px;border-radius:3px;background:var(--soft);position:relative}
+.tlx .fill{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:3px;width:0;transition:width .5s}
+.tlx .mk{position:absolute;top:-5px;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--line);transform:translateX(-50%);transition:.3s}
+.tlx .mk.on{border-color:var(--ink);background:var(--ink)}
+.tlx .ml{position:absolute;top:18px;transform:translateX(-50%);font-size:10.5px;color:var(--t3);white-space:nowrap}.tlx .ml.on{color:var(--ink);font-weight:700}
+.bign{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.bign div{border:1px solid var(--line);border-radius:10px;padding:9px 12px}.bign p{margin:0;font-size:11px;color:var(--t3)}.bign b{font-size:23px;font-variant-numeric:tabular-nums}
+@media (max-width:1250px){.livewrap{grid-template-columns:1fr}}
 @media (max-width:1250px){.pipe{grid-template-columns:1fr}.arrow{display:none}.bottom{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:800px){.app{grid-template-columns:1fr}aside{position:static;height:auto}}
 </style>
@@ -145,9 +188,10 @@ svg text{font-family:inherit}
   <div class="top">
     <div><h1>에이전트 파이프라인</h1>
       <div class="sub">에이전트가 공정 · 자재 · PCB · 시스템을 매일 감지 → AI 조치 초안 → 담당자 승인 → 발행 → 다음 날 재확인 <em>Detect → Act → Publish</em></div></div>
-    <div class="acts"><span class="btn" id="live"><span class="dot g"></span><span>불러오는 중…</span></span><span class="btn">⟳ 매일 17:30 자동 실행</span><span class="btn">✓ 승인 지점 2곳</span></div>
+    <div class="acts"><span class="liveb idle" id="liveBadge"><i></i><span>대기</span></span><span class="btn" id="live"><span class="dot g"></span><span>불러오는 중…</span></span><button class="btn dark" id="replayBtn">▶ 지난 실행 다시 보기</button><button class="btn sp on" data-sp="1">1×</button><button class="btn sp" data-sp="3">3×</button></div>
   </div>
   <div class="stats" id="stats"></div>
+  <div class="runstrip"><span class="pcchip on" id="pcHost">💻 실행 PC: -<span class="bar"><i id="pcBar"></i></span></span><span class="pcchip fut">🗄 사내 서버(NAS) — 허가 나면 이전 예정</span><span class="pcchip">⟳ 매일 17:30 자동 실행 · ✓ 승인 지점 2곳</span><span class="runmeta" id="runMeta"></span></div>
 
   <div class="pipe">
     <section class="card">
@@ -175,6 +219,14 @@ svg text{font-family:inherit}
     </section>
   </div>
   <div class="loop"><span>⟳ 매일 17:30 — 발행한 건이 실제로 고쳐졌는지 다음 날 다시 감지해 해결 · 재확인</span></div>
+
+  <div class="livewrap">
+    <section class="card"><div class="ch"><h2>실시간 실행 로그</h2><span class="pill" id="liveRunId">-</span></div><div class="stream" id="stream"></div></section>
+    <section class="card"><div class="ch"><h2>실행 타임라인</h2><span class="pill" id="liveDur">-</span></div>
+      <div class="tlx" id="tlx"><div class="rail"><div class="fill" id="tlFill"></div></div></div>
+      <div class="bign"><div><p>감지</p><b id="nDet">0</b></div><div><p>AI 초안</p><b id="nDr">0</b></div><div><p>발행</p><b id="nPub">0</b></div><div><p>자동 해결</p><b id="nRes" style="color:var(--ok)">0</b></div></div>
+    </section>
+  </div>
 
   <div class="bottom">
     <section class="card">
@@ -440,6 +492,106 @@ function renderObj() {
   $('tl').innerHTML = tl.map(([c, d, t, s]) => `<li class="${c}"><span class="d">${esc(d)}</span><span>${esc(t)}</span><span class="s">${esc(s)}</span></li>`).join('');
 }
 
+
+// ── LIVE · 다시 보기 — 에이전트가 단계마다 남기는 agent_event 를 실시간으로 받아 그림 ──
+const TL = [['start', '시작'], ['collect', '수집 · 대조'], ['reconcile', '정리'], ['publish', '발행'], ['drafting', 'AI 초안'], ['done', '완료']];
+let lastEvents = null, liveRunId = null, speed = 1, replayTimers = [], liveOn = false;
+const tsec = e => new Date(e.at).getTime() / 1000;
+function badge(cls, txt) { $('liveBadge').className = 'liveb ' + cls; $('liveBadge').querySelector('span').textContent = txt; }
+function countTo(id, to) { const el = $(id); if (!el) return; const from = +el.textContent || 0, t0 = performance.now(), d = 500 / speed;
+  (function f(n) { const k = Math.min(1, (n - t0) / d); el.textContent = Math.round(from + (to - from) * k); if (k < 1) requestAnimationFrame(f); })(t0); }
+function buildTl() {
+  $('tlx').querySelectorAll('.mk,.ml').forEach(x => x.remove());
+  TL.forEach(([k, n], i) => { const x = (i / (TL.length - 1)) * 100;
+    $('tlx').insertAdjacentHTML('beforeend', `<div class="mk" data-k="${k}" style="left:${x}%"></div><div class="ml" data-k="${k}" style="left:${x}%">${n}</div>`); });
+}
+function tlStep(step) {
+  const map = { start: 'start', collect: 'collect', collected: 'collect', detect: 'collect', reconcile: 'reconcile', resolve: 'reconcile', publish: 'publish', drafting: 'drafting', draft: 'drafting', brief: 'drafting', done: 'done', error: 'done' };
+  const k = map[step]; if (!k) return; const idx = TL.findIndex(x => x[0] === k);
+  TL.forEach(([kk], i) => { const on = i <= idx; $('tlx').querySelectorAll(`[data-k="${kk}"]`).forEach(e => e.classList.toggle('on', on)); });
+  $('tlFill').style.width = (idx / (TL.length - 1)) * 100 + '%'; $('pcBar').style.width = (idx / (TL.length - 1)) * 100 + '%';
+}
+function streamAdd(e) {
+  const d = new Date(e.at), tag = e.agent || ({ start: '시작', reconcile: '대조', publish: '발행', drafting: 'AI', draft: 'AI 초안', brief: '브리핑', resolve: '재확인', done: '완료', error: '오류' }[e.step] || e.step);
+  const div = document.createElement('div');
+  div.innerHTML = `<span class="t">${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}</span> <span class="${esc(e.level)}">${esc(tag)}</span> ${esc(e.msg)}`;
+  $('stream').appendChild(div); while ($('stream').children.length > 12) $('stream').firstChild.remove();
+}
+function cardAct(i) { document.querySelectorAll('.pipe .card').forEach((c, j) => c.classList.toggle('lact', j === i)); }
+function flowArrow(i) { const a = document.querySelectorAll('.pipe .arrow')[i]; if (!a) return;
+  for (let k = 0; k < 3; k++) setTimeout(() => { const d = document.createElement('span'); d.className = 'fd'; d.style.animationDuration = (900 / speed) + 'ms'; a.appendChild(d); setTimeout(() => d.remove(), 1000 / speed); }, k * 250 / speed); }
+function agEl(a) { return document.querySelector(`#agents .ag[data-ag="${a}"]`); }
+function agState(a, cls, count) { const el = agEl(a); if (!el) return; el.classList.remove('lwait', 'lrun', 'lok', 'lerr'); el.classList.add(cls);
+  if (count != null) { const c = el.querySelector('.c'); if (c) { c.id = c.id || 'agc-' + a; c.classList.toggle('w', count > 0); c.classList.toggle('z', !count); countTo(c.id, count); } } }
+function liveDraft(e) {
+  const d = document.createElement('div'); d.className = 'draft lnew';
+  d.innerHTML = `<div class="k"><b>🤖 AI 초안</b><span class="t">${esc(e.agent || '')}</span><span class="d">방금</span></div><p></p>`;
+  $('qlist').prepend(d); const p = d.querySelector('p'), txt = e.msg; let i = 0;
+  (function step() { i += 2; p.innerHTML = esc(txt.slice(0, i)) + (i < txt.length ? '<span class="cur"></span>' : ''); if (i < txt.length) replayTimers.push(setTimeout(step, 16 / speed)); })();
+}
+function pubFlash(n) { const li = document.querySelectorAll('#pubs .li')[n]; if (!li) return; li.classList.add('lflash'); setTimeout(() => li.classList.remove('lflash'), 900 / speed); }
+let cnt = { det: 0, dr: 0, pub: 0, res: 0 };
+function resetLive(first) {
+  replayTimers.forEach(clearTimeout); replayTimers = [];
+  $('stream').innerHTML = ''; cnt = { det: 0, dr: 0, pub: 0, res: 0 }; ['nDet', 'nDr', 'nPub', 'nRes'].forEach(i => $(i).textContent = 0);
+  buildTl(); $('tlFill').style.width = 0; $('pcBar').style.width = 0;
+  document.querySelectorAll('#agents .ag[data-ag]').forEach(el => { if (el.dataset.ag !== 'all') { el.classList.add('lwait'); const c = el.querySelector('.c'); if (c) c.textContent = 0; } });
+  document.querySelectorAll('#pubs .resx').forEach(x => x.remove()); cardAct(-1);
+  if (first) { $('liveRunId').textContent = first.run_id; $('pcHost').firstChild.textContent = `💻 실행 PC: ${first.data?.host || '-'}`; }
+}
+function onEvent(e) {
+  streamAdd(e); tlStep(e.step);
+  switch (e.step) {
+    case 'start': badge('', '실행 중'); cardAct(0); break;
+    case 'collect': agState(e.agent, 'lrun'); break;
+    case 'collected': if (e.level === 'error') agState(e.agent, 'lerr'); break;
+    case 'detect': agState(e.agent, e.data?.skip ? 'lwait' : 'lok', e.data?.count ?? 0); cnt.det += e.data?.count || 0; countTo('nDet', cnt.det); break;
+    case 'reconcile': flowArrow(0); cardAct(1); break;
+    case 'resolve': cnt.res++; countTo('nRes', cnt.res); $('pubs').insertAdjacentHTML('beforeend', `<div class="resx">✓ <b>재확인</b> — ${esc(e.msg)}</div>`); break;
+    case 'publish': flowArrow(1); cardAct(2); pubFlash(0); cnt.pub += e.data?.count || 0; countTo('nPub', cnt.pub); break;
+    case 'drafting': cardAct(1); break;
+    case 'draft': liveDraft(e); cnt.dr++; countTo('nDr', cnt.dr); break;
+    case 'brief': cardAct(2); pubFlash(1); break;
+    case 'done': badge('done', '완료'); cardAct(-1); break;
+    case 'error': badge('err', '오류 — ' + e.msg); cardAct(-1); break;
+  }
+}
+function showStatic(ev) {   // 지난 실행을 애니메이션 없이 결과만
+  resetLive(ev[0]);
+  ev.forEach(e => { streamAdd(e); tlStep(e.step); if (e.step === 'detect') cnt.det += e.data?.count || 0; if (e.step === 'draft') cnt.dr++; if (e.step === 'resolve') cnt.res++; if (e.step === 'publish') cnt.pub += e.data?.count || 0; });
+  $('nDet').textContent = cnt.det; $('nDr').textContent = cnt.dr; $('nPub').textContent = cnt.pub; $('nRes').textContent = cnt.res;
+  document.querySelectorAll('#agents .ag').forEach(el => el.classList.remove('lwait'));
+  const last = ev[ev.length - 1], fin = last.step === 'done' || last.step === 'error';
+  badge(fin ? (last.step === 'done' ? 'done' : 'err') : '', fin ? `지난 실행 ${md(last.at)} ${hm(new Date(last.at))} ${last.step === 'done' ? '완료' : '오류'}` : '실행 중');
+  $('liveDur').textContent = `${Math.round(tsec(last) - tsec(ev[0]))}초 · 이벤트 ${ev.length}개`;
+  renderAgents();   // 숫자 원래대로
+}
+function replay() {
+  if (!lastEvents?.length) { toast('아직 다시 볼 실행 기록이 없어요 (오늘 17:30 실행부터 쌓여요)', true); return; }
+  if (liveOn) { toast('지금 실제로 실행 중이에요', true); return; }
+  resetLive(lastEvents[0]); const t0 = tsec(lastEvents[0]); let acc = 0, prev = t0;
+  lastEvents.forEach(e => { const gap = Math.min(2.5, Math.max(.35, tsec(e) - prev)); prev = tsec(e); acc += gap; replayTimers.push(setTimeout(() => onEvent(e), acc * 1000 / speed)); });
+  replayTimers.push(setTimeout(() => showStatic(lastEvents), (acc + 2) * 1000 / speed));
+}
+async function loadLastRun() {
+  const { data, error } = await sb.from('agent_event').select('*').order('id', { ascending: false }).limit(300);
+  if (error || !data?.length) return null;
+  const rid = data[0].run_id; return data.filter(x => x.run_id === rid).reverse();
+}
+async function initLive() {
+  buildTl();
+  lastEvents = await loadLastRun();
+  if (lastEvents) showStatic(lastEvents); else { badge('idle', '실행 기록 대기'); $('stream').innerHTML = '<div><span class="t">--:--:--</span> 오늘 17:30 실행부터 여기에 실시간으로 흘러요</div>'; }
+  sb.channel('agent-live').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'agent_event' }, async p => {
+    const e = p.new;
+    if (e.run_id !== liveRunId) { liveRunId = e.run_id; liveOn = true; speed = 1; lastEvents = []; resetLive(e); }
+    lastEvents.push(e); onEvent(e);
+    if (e.step === 'done' || e.step === 'error') { liveOn = false; setTimeout(async () => { await load(); renderAll(); showStatic(lastEvents); }, 1800); }
+  }).subscribe();
+}
+$('replayBtn').onclick = replay;
+document.querySelectorAll('.btn.sp').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('.btn.sp').forEach(x => x.classList.toggle('on', x === b)); });
+
 function renderAll() { renderTop(); renderAgents(); renderQueue(); renderPubs(); renderObj(); }
 
 document.addEventListener('click', e => {
@@ -461,6 +613,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); 
     await ensureViewAccess();
     await load();
     renderAll();
+    initLive().catch(() => {});
     const q = new URLSearchParams(location.search).get('tft') || D.finds.find(x => LIVE.includes(x.status) && x.tft_sn)?.tft_sn;
     if (q) openObj(q);
   } catch (e) {
