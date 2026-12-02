@@ -127,6 +127,8 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
 .tlx .ml{position:absolute;top:26px;transform:translateX(-50%);font-size:12px;color:var(--t3);white-space:nowrap}.tlx .ml.on{color:var(--ink);font-weight:800}
 .bign{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
 .bign div{background:var(--soft);border-radius:12px;padding:12px;text-align:center}.bign p{margin:0;font-size:12.5px;color:var(--t2)}.bign b{font-size:26px;font-weight:900}
+.runinfo{background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13.5px;line-height:1.7}.runinfo b{font-size:15px}
+.replay{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:10px}.replay .ex{margin-right:auto}.mini.sp.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .stream{background:#0f1115;color:#e5e7eb;border-radius:12px;padding:12px 14px;font-family:Consolas,monospace;font-size:12.5px;line-height:1.75;min-height:220px;max-height:46vh;overflow:auto}
 .stream .t{color:#6b7280}.stream .info{color:#93c5fd}.stream .ok{color:#86efac}.stream .warn{color:#fcd34d}.stream .error{color:#fca5a5}
 /* 모달 */
@@ -154,6 +156,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
   <a class="app on" href="agent.html">🤖 제조 에이전트 <span class="b hide" id="navOpen">0</span></a>
   <div class="r">
     <button class="liveb idle" id="liveBtn" title="실행 기록 열기"><i></i><span>불러오는 중…</span></button>
+    <a class="btn pri" data-run href="pixxgen://agent" title="실행 PC에서 지금 바로 감지 → 대조 → 발행 → AI 초안">▶<span> 지금 실행</span></a>
     <button class="btn" data-pub="req">📤<span> 조치 요청</span></button>
     <button class="btn" data-pub="brief">💬<span> 제조본부 브리핑</span></button>
     <button class="btn hide" id="edNav" title="승인 로그인 끄기">✏️<span> 승인 로그인 끄기</span></button>
@@ -182,13 +185,15 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
 <div class="dbg" id="dbg"></div>
 <aside class="drawer" id="drawer">
   <div class="dh"><h2>실행 기록</h2><span class="liveb idle" id="liveBadge"><i></i><span>대기</span></span>
-    <button class="btn pri" id="replayBtn">▶ 지난 실행 다시 보기</button><button class="btn sp" data-sp="1" style="background:var(--soft)">1×</button><button class="btn sp" data-sp="3">3×</button><button class="btn" id="dClose" title="닫기 (Esc)">✕</button></div>
+    <a class="btn pri" data-run href="pixxgen://agent">▶ 지금 실행</a><button class="btn" id="dClose" title="닫기 (Esc)">✕</button></div>
   <div class="dbody">
+    <div class="runinfo" id="runInfo"></div>
     <span class="pcchip" id="pcHost"><span id="pcName">💻 실행 PC: -</span><span class="bar"><i id="pcBar"></i></span></span><span class="pcchip fut">🗄 사내 서버(NAS) — 허가 나면 이전 예정</span><span class="pcchip fut">⟳ 매일 17:30 자동 · 승인 지점 2곳</span>
     <div class="tlx" id="tlx"><div class="rail"><div class="fill" id="tlFill"></div></div></div>
     <div class="bign"><div><p>감지</p><b id="nDet">0</b></div><div><p>AI 초안</p><b id="nDr">0</b></div><div><p>발행</p><b id="nPub">0</b></div><div><p>자동 해결</p><b id="nRes" style="color:var(--ok)">0</b></div></div>
-    <div class="h3" style="margin-top:6px">실시간 로그 <span class="ex" id="liveRunId">-</span><span class="ex" id="liveDur" style="margin-left:auto"></span></div>
+    <div class="h3" style="margin-top:6px"><span id="streamTitle">실시간 로그</span> <span class="ex" id="liveRunId">-</span><span class="ex" id="liveDur" style="margin-left:auto"></span></div>
     <div class="stream" id="stream"></div>
+    <div class="replay"><span class="ex">지난 실행을 처음부터 다시 재생</span><button class="mini" id="replayBtn">▶ 다시 보기</button><button class="mini sp on" data-sp="1">1×</button><button class="mini sp" data-sp="3">3×</button></div>
     <p class="ex" style="margin-top:12px;line-height:1.7">감지 → 대조(어제 건이 사라졌으면 자동 해결) → 승인된 건 발행 → AI 초안 · 제조본부 브리핑 순서로 돌아요. 이 화면을 켜 두면 17:30 실행이 실시간으로 보입니다.</p>
   </div>
 </aside>
@@ -570,7 +575,7 @@ function agState(a, cls, count) { const el = agEl(a); if (!el) return; el.classL
   if (count != null) { const v = el.querySelector('.v'); v.className = 'v ' + (count ? 'w' : 'z'); v.textContent = count ? count + '건' : '이상 없음'; } }
 function resetLive(first) {
   replayTimers.forEach(clearTimeout); replayTimers = [];
-  $('stream').innerHTML = ''; cnt = { det: 0, dr: 0, pub: 0, res: 0 }; ['nDet', 'nDr', 'nPub', 'nRes'].forEach(i => $(i).textContent = 0);
+  $('stream').innerHTML = ''; $('liveDur').textContent = ''; cnt = { det: 0, dr: 0, pub: 0, res: 0 }; ['nDet', 'nDr', 'nPub', 'nRes'].forEach(i => $(i).textContent = 0);
   buildTl(); $('tlFill').style.width = 0; $('pcBar').style.width = 0;
   if (first) { $('liveRunId').textContent = first.run_id; $('pcName').textContent = `💻 실행 PC: ${first.data?.host || '-'}`; }
 }
@@ -595,12 +600,13 @@ function showStatic(ev) {   // 지난 실행을 애니메이션 없이 결과만
   const last = ev[ev.length - 1], fin = last.step === 'done' || last.step === 'error';
   badge(fin ? (last.step === 'done' ? 'done' : 'err') : 'run', fin ? `${md(last.at)} ${hm(new Date(last.at))} 실행 ${last.step === 'done' ? '완료' : '오류'}` : '실행 중');
   $('liveDur').textContent = `${Math.round(tsec(last) - tsec(ev[0]))}초 · 이벤트 ${ev.length}개`;
+  $('streamTitle').textContent = `지난 실행 결과 · ${md(ev[0].at)} ${hm(new Date(ev[0].at))}`; renderRunInfo();
   renderAgents();
 }
 function replay() {
   if (!lastEvents?.length) { toast('아직 다시 볼 실행 기록이 없어요 (17:30 실행부터 쌓여요)', true); return; }
   if (liveOn) { toast('지금 실제로 실행 중이에요', true); return; }
-  resetLive(lastEvents[0]); renderAgents(); const t0 = tsec(lastEvents[0]); let acc = 0, prev = t0;
+  resetLive(lastEvents[0]); renderAgents(); $('streamTitle').textContent = '다시 보기'; const t0 = tsec(lastEvents[0]); let acc = 0, prev = t0;
   lastEvents.forEach(e => { const gap = Math.min(2.5, Math.max(.35, tsec(e) - prev)); prev = tsec(e); acc += gap; replayTimers.push(setTimeout(() => onEvent(e), acc * 1000 / speed)); });
   replayTimers.push(setTimeout(() => showStatic(lastEvents), (acc + 2) * 1000 / speed));
 }
@@ -612,16 +618,34 @@ async function loadLastRun() {
 async function initLive() {
   buildTl();
   lastEvents = await loadLastRun();
-  if (lastEvents) showStatic(lastEvents); else { badge('idle', '실행 기록 대기'); $('stream').innerHTML = '<div><span class="t">--:--:--</span> 17:30 실행부터 여기에 실시간으로 흘러요</div>'; }
+  if (lastEvents) showStatic(lastEvents); else { badge('idle', '실행 기록 대기'); renderRunInfo(); $('stream').innerHTML = '<div><span class="t">--:--:--</span> 17:30 실행부터 여기에 실시간으로 흘러요</div>'; }
   sb.channel('agent-live').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'agent_event' }, async p => {
     const e = p.new;
-    if (e.run_id !== liveRunId) { liveRunId = e.run_id; liveOn = true; speed = 1; lastEvents = []; resetLive(e); if (!document.hidden) drawer(true); }
+    if (e.run_id !== liveRunId) { liveRunId = e.run_id; liveOn = true; speed = 1; lastEvents = []; resetLive(e); $('streamTitle').textContent = '● 지금 실행 중'; renderRunInfo(); if (!document.hidden) drawer(true); }
     lastEvents.push(e); onEvent(e);
-    if (e.step === 'done' || e.step === 'error') { liveOn = false; setTimeout(async () => { await load(); renderAll(); showStatic(lastEvents); }, 1800); }
+    if (e.step === 'done' || e.step === 'error') { liveOn = false; setTimeout(async () => { await load(); renderAll(); showStatic(lastEvents); if (mode === 'todo' && !sel) { const f = todoList()[0]; if (f) openFind(f.id); } toast(e.step === 'done' ? '✓ 실행 끝 — 새 결과로 바꿨어요' : '실행 오류 — 로그를 확인하세요', e.step !== 'done'); }, 1800); }
   }).subscribe();
 }
 $('replayBtn').onclick = replay;
-document.querySelectorAll('.btn.sp').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('.btn.sp').forEach(x => x.style.background = x === b ? 'var(--soft)' : ''); });
+document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('on', x === b)); });
+// ── 지금 실행: pixxgen://agent → 실행 PC의 run-job.ps1 -Job agent (관리자 키는 그 PC에만) → agent_event 로 이 화면에 실시간 ──
+let runAsk = 0;
+function nextRun() { const n = new Date(), t = new Date(n); t.setHours(17, 30, 0, 0); if (t <= n) t.setDate(t.getDate() + 1); const m = Math.round((t - n) / 60000);
+  return `${t.getDate() === n.getDate() ? '오늘' : '내일'} 17:30 (${m >= 60 ? Math.floor(m / 60) + '시간 ' : ''}${m % 60}분 뒤)`; }
+function renderRunInfo() {
+  const host = lastEvents?.[0]?.data?.host || '실행 PC';
+  $('runInfo').innerHTML = liveOn ? '<b>● 지금 실행 중</b> — 아래 로그가 실시간으로 흘러요. 끝나면 왼쪽 목록이 새 결과로 바뀝니다.'
+    : `다음 자동 실행 <b>${nextRun()}</b><br><span class="ex">「▶ 지금 실행」은 ${esc(host)}에서 누르면 바로 돌아요 (다른 PC는 그 PC에 실행 연결이 없어 안 돌아요). 실행 중에는 다른 PC 화면에도 실시간으로 보여요.</span>`;
+}
+setInterval(() => { if (!liveOn) renderRunInfo(); }, 60000);
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-run]'); if (!a) return;
+  if (liveOn) { e.preventDefault(); drawer(true); toast('이미 실행 중이에요', true); return; }
+  replayTimers.forEach(clearTimeout); replayTimers = [];
+  drawer(true); badge('run', '실행 요청 보냄…'); const ask = ++runAsk, rid = liveRunId;
+  setTimeout(() => { if (ask === runAsk && !liveOn && liveRunId === rid) { if (lastEvents) showStatic(lastEvents); else badge('idle', '대기');
+    toast('실행이 시작되지 않았어요 — 실행 PC에서 눌러야 돌아가요', true); } }, 30000);
+});
 $('liveBtn').onclick = () => drawer(true); $('dClose').onclick = () => drawer(false); $('dbg').onclick = () => drawer(false);
 
 // ════════ 이벤트 ════════
