@@ -269,21 +269,26 @@ const openN = () => D.finds.filter(x => x.status === 'open').length;
 const clean = s => s.trim().toUpperCase().replace(/[^A-Z0-9가-힣\- ]/g, '');
 const LM = {
   tft: { view: 'ont_tft', key: 'tft_sn',
-    filters: [['all', '전체'], ['rma', 'RMA 있음'], ['multi', '제품 2대 이상'], ['stock', '입고만'], ['nointake', '입고대장 없음'], ['noledger', '조립대장 없음']],
-    apply: (q, f, s) => { if (f === 'multi') q = q.gte('products', 2); if (f === 'rma') q = q.gt('rma_cnt', 0); if (f === 'noledger') q = q.eq('in_ledger', false);
+    filters: [['all', '전체'], ['rma', '수리 이력 있음'], ['multi', '제품 2대 이상'], ['stock', '입고만'], ['nointake', '입고대장 없음'], ['noledger', '조립대장 없음']],
+    apply: (q, f, s) => { const ors = []; if (f === 'multi') q = q.gte('products', 2); if (f === 'rma') ors.push(FIX1); if (f === 'noledger') q = q.eq('in_ledger', false);
       if (f === 'stock') q = q.eq('in_intake', true).eq('products', 0); if (f === 'nointake') q = q.eq('in_intake', false);
-      if (s) q = q.or(`tft_sn.ilike.*${s}*,detectors.cs.{${s}}`); return q; },
+      if (s) ors.push(`or(tft_sn.ilike.*${s}*,detectors.cs.{${s}})`); return orAll(q, ors); },
     row: r => `<div><div class="sn mono">${esc(r.tft_sn)}</div><div class="sub">${r.in_intake ? `${esc(r.family || '')} · ${esc(r.intake_status || '표시 없음')}` : '<span style="color:var(--warn)">입고대장 없음</span>'}</div></div>
-      <div class="rt">${r.rma_cnt ? `<span class="pill k-rma">RMA ${r.rma_cnt}</span><br>` : ''}제품 <b>${r.products}</b> · ${md(r.last_at)}</div>`,
-    xlsx: r => ({ 'TFT S/N': r.tft_sn, '종류': r.family, '입고대장': r.in_intake ? 'O' : '', '입고대장 상태': r.intake_status, '제품 수': r.products, '거쳐 간 제품': (r.detectors || []).join(', '), 'RMA 횟수': r.rma_cnt, '조립대장': r.in_ledger ? 'O' : '', '처음': d10(r.first_at), '마지막': d10(r.last_at), '마지막 사건': r.last_kind }) },
+      <div class="rt">${fixPill(r)}제품 <b>${r.products}</b> · ${md(r.last_at)}</div>`,
+    xlsx: r => ({ 'TFT S/N': r.tft_sn, '종류': r.family, '입고대장': r.in_intake ? 'O' : '', '입고대장 상태': r.intake_status, '제품 수': r.products, '거쳐 간 제품': (r.detectors || []).join(', '), '수리 이력': fixN(r), '무상·미기재': r.rma_cnt, '유상': r.repair_cnt, '조립대장': r.in_ledger ? 'O' : '', '처음': d10(r.first_at), '마지막': d10(r.last_at), '마지막 사건': r.last_kind }) },
   prod: { view: 'ont_product', key: 'detector_sn',
-    filters: [['all', '전체'], ['rma', 'RMA 있음'], ['rma2', 'RMA 2회 이상'], ['swap', 'TFT 2장 이상 (교체)']],
-    apply: (q, f, s) => { if (f === 'swap') q = q.gte('tfts', 2); if (f === 'rma') q = q.gt('rma_cnt', 0); if (f === 'rma2') q = q.gte('rma_cnt', 2);
-      if (s) q = q.or(`detector_sn.ilike.*${s}*,customer.ilike.*${s}*,tft_list.cs.{${s}}`); return q; },
+    filters: [['all', '전체'], ['rma', '수리 이력 있음'], ['rma2', '수리 2회 이상'], ['swap', 'TFT 2장 이상 (교체)']],
+    apply: (q, f, s) => { const ors = []; if (f === 'swap') q = q.gte('tfts', 2); if (f === 'rma') ors.push(FIX1); if (f === 'rma2') ors.push(FIX2);
+      if (s) ors.push(`or(detector_sn.ilike.*${s}*,customer.ilike.*${s}*,tft_list.cs.{${s}})`); return orAll(q, ors); },
     row: r => `<div><div class="sn mono">${esc(r.detector_sn)}</div><div class="sub">${esc([r.product, r.country, (r.customer || '').slice(0, 18)].filter(Boolean).join(' · ') || '출하 정보 없음')}</div></div>
-      <div class="rt">${r.rma_cnt ? `<span class="pill k-rma">RMA ${r.rma_cnt}</span><br>` : ''}TFT <b>${r.tfts}</b> · ${md(r.last_at)}</div>`,
-    xlsx: r => ({ '디텍터 S/N': r.detector_sn, '품명': r.product, '국가': r.country, '출하처': r.customer, 'TFT 수': r.tfts, '거쳐 간 TFT': (r.tft_list || []).join(', '), 'RMA 횟수': r.rma_cnt, '처음': d10(r.first_at), '마지막': d10(r.last_at), '마지막 사건': r.last_kind }) },
+      <div class="rt">${fixPill(r)}TFT <b>${r.tfts}</b> · ${md(r.last_at)}</div>`,
+    xlsx: r => ({ '디텍터 S/N': r.detector_sn, '품명': r.product, '국가': r.country, '출하처': r.customer, 'TFT 수': r.tfts, '거쳐 간 TFT': (r.tft_list || []).join(', '), '수리 이력': fixN(r), '무상·미기재': r.rma_cnt, '유상': r.repair_cnt, '처음': d10(r.first_at), '마지막': d10(r.last_at), '마지막 사건': r.last_kind }) },
 };
+// 수리 이력 = RMA 관리대장 전부 (무상 · 미기재 = rma_cnt, 유상 = repair_cnt) — 기록은 하나도 안 빼고 유/무상만 구분
+const FIX1 = 'or(rma_cnt.gt.0,repair_cnt.gt.0)', FIX2 = 'or(rma_cnt.gte.2,repair_cnt.gte.2,and(rma_cnt.gte.1,repair_cnt.gte.1))';
+const orAll = (q, ors) => ors.length === 1 ? q.or(ors[0].slice(3, -1)) : ors.length ? q.or(`and(${ors.join(',')})`) : q;
+const fixN = r => (r.rma_cnt || 0) + (r.repair_cnt || 0);
+const fixPill = r => fixN(r) ? `<span class="pill k-rma" title="무상 · 미기재 ${r.rma_cnt || 0} · 유상 ${r.repair_cnt || 0}">수리 ${fixN(r)}${r.repair_cnt ? ` (유상 ${r.repair_cnt})` : ''}</span><br>` : '';
 const todoList = () => D.finds.filter(x => x.status === stFilt && (agentFilt === 'all' || agentOf(x.rule) === agentFilt));
 
 function renderLeftHead() {
@@ -334,7 +339,8 @@ function markSel() {
 }
 
 // ════════ 가운데: TFT · 제품 한 장 ════════
-const KCLS = k => /에이전트/.test(k) ? 'k-ag' : /PCB/.test(k) ? 'k-bad' : /RMA/.test(k) ? 'k-rma' : /교체/.test(k) ? 'k-swap' : /출하/.test(k) ? 'k-ship' : /조립/.test(k) ? 'k-asm' : /입고/.test(k) ? 'k-in' : 'k-gray';
+const KCLS = k => /에이전트/.test(k) ? 'k-ag' : /PCB/.test(k) ? 'k-bad' : /RMA|수리/.test(k) ? 'k-rma' : /교체/.test(k) ? 'k-swap' : /출하/.test(k) ? 'k-ship' : /조립/.test(k) ? 'k-asm' : /입고/.test(k) ? 'k-in' : 'k-gray';
+const FIXK = /^RMA 접수|유상 수리/;
 const SCOL = ['var(--in)', 'var(--asm)', 'var(--ship)', 'var(--rma)'];
 async function events(f) { const { data } = await f(sb.from('ont_event').select('*')).limit(500); return data || []; }
 const sortEv = a => a.sort((x, y) => String(x.at || '').localeCompare(String(y.at || '')));
@@ -365,10 +371,10 @@ async function openObj(type, sn, findId) {
   if (!findId) renderRight();
 }
 function steps(all) {
-  const S = [['입고', e => /입고/.test(e.kind)], ['조립', e => e.kind === '조립'], ['출하', e => /출하/.test(e.kind)], ['RMA', e => e.kind === 'RMA 접수']];
+  const S = [['입고', e => /입고/.test(e.kind)], ['조립', e => e.kind === '조립'], ['출하', e => /출하/.test(e.kind)], ['수리 (RMA)', e => FIXK.test(e.kind)]];
   return `<div class="steps">${S.map(([n, f], i) => { const hit = all.filter(f), d = hit.length ? (i === 3 ? hit[hit.length - 1] : hit[0]).at : null;
     const x = i === 0 ? (hit[0]?.detail?.['종류'] || (hit.length ? '' : '입고대장 기록 없음')) : i === 1 ? (hit[0]?.detail?.['생산번호'] || (hit.length ? '' : '조립대장 기록 없음'))
-      : i === 2 ? (hit.length ? `${new Set(hit.map(e => e.detector_sn).filter(Boolean)).size || 1}대` : '아직') : (hit.length ? `${hit.length}회` : '없음');
+      : i === 2 ? (hit.length ? `${new Set(hit.map(e => e.detector_sn).filter(Boolean)).size || 1}대` : '아직') : (hit.length ? `${hit.length}회` + (hit.some(e => e.kind === '유상 수리') ? ` (유상 ${hit.filter(e => e.kind === '유상 수리').length})` : '') : '없음');
     const done = hit.length > 0;
     return `<div class="st ${done ? 'done' : ''}"><div class="c" style="${done ? `background:${SCOL[i]}` : ''}">${done ? '✓' : i + 1}</div><div class="n">${n}</div><div class="dt">${done ? (d10(d) || '날짜 없음') : '—'}</div><div class="x" title="${esc(x)}">${esc(x)}</div></div>`; }).join('')}</div>`;
 }
@@ -391,19 +397,20 @@ function renderMid() {
   const extra = [...finds.map(f => ({ at: f.first_seen, kind: '에이전트 감지', src: 'agent', tft_sn: f.tft_sn, detail: { 규칙: rname(f.rule), 상태: ST[f.status], 내용: f.title } })),
     ...pcb.map(x => ({ at: x.found_date, kind: 'PCB 불량', src: 'pcb', detail: { 라벨: x.label, 구분: x.cat, '부품 S/N': x.part_sn, 상태: x.status } }))];
   const list = sortEv([...all, ...extra]);
-  const rma = all.filter(e => e.kind === 'RMA 접수').length;
+  const rma = all.filter(e => FIXK.test(e.kind)).length, rep = all.filter(e => e.kind === '유상 수리').length;
+  const fixTxt = `수리 이력 ${rma}회${rep ? ` (유상 ${rep})` : ''}`;
   const inn = all.find(e => /입고/.test(e.kind)), asm = all.find(e => e.kind === '조립');
   const ship = [...all].reverse().find(e => /출하/.test(e.kind) && (e.detail?.['업체'] || e.detail?.['국가']));
   const loc = finds.map(f => f.evidence?.['지금 위치']).find(Boolean);
   const where = [...new Set(srv.flatMap(s => (s.sources || '').split(',')).filter(Boolean))].join(' · ');
-  const sub = isT ? [inn?.detail?.['종류'], asm ? `생산번호 ${asm.detail?.['생산번호'] || '-'}` : '조립대장 기록 없음', `제품 ${chain.length}대`, `RMA ${rma}회`]
-    : [ship?.detail?.['품명'], ship?.detail?.['국가'], ship?.detail?.['업체'], `TFT ${chain.length}장`, `RMA ${rma}회`];
+  const sub = isT ? [inn?.detail?.['종류'], asm ? `생산번호 ${asm.detail?.['생산번호'] || '-'}` : '조립대장 기록 없음', `제품 ${chain.length}대`, fixTxt]
+    : [ship?.detail?.['품명'], ship?.detail?.['국가'], ship?.detail?.['업체'], `TFT ${chain.length}장`, fixTxt];
   $('mid').innerHTML = `<div class="oh"><span class="pill ${isT ? 'k-in' : 'k-ship'}">◆ ${isT ? 'TFT' : '제품 (디텍터)'}</span><span class="oname mono">${esc(sn)}</span>
       ${loc ? `<span class="pill k-ag">지금 위치 · ${esc(loc)}</span>` : where ? `<span class="pill k-gray" title="서버 폴더에서 찾은 곳">서버 폴더 · ${esc(where)}</span>` : ''}</div>
     <div class="osub">${esc(sub.filter(Boolean).join(' · '))}</div>
     <div class="card">${steps(all)}</div>
     <div class="card"><div class="h3">이력 <span class="ex">오래된 것부터 · ${list.length}건</span></div>${list.map(e => evRow(e, sn)).join('') || '<div class="empty">기록이 없어요</div>'}</div>
-    <p class="ex" style="margin-top:14px;line-height:1.7">TFT 입고 · 조립관리대장 · 출하 폴더 · 검사포장 출하이력 · RMA 관리대장 · 옛 출하이력을 S/N으로 묶은 화면이에요 (원본 엑셀은 매일 읽기만). 디텍터의 TFT 교체 기록은 RMA 관리대장 「TFT 교체후」 칸(2026~)에만 있어요.</p>`;
+    <p class="ex" style="margin-top:14px;line-height:1.7">TFT 입고 · 조립관리대장 · 출하 폴더 · 검사포장 출하이력 · RMA 관리대장 · 옛 출하이력을 S/N으로 묶은 화면이에요 (원본 엑셀은 매일 읽기만). 디텍터의 TFT 교체 기록은 RMA 관리대장 「TFT 교체후」 칸(2026~)에만 있어요. RMA 관리대장 기록은 유상 · 무상 모두 수리 이력으로 보여요 (유상 = 워런티 아웃 · 고객 과실이라 「유상 수리」로 표시).</p>`;
 }
 function renderMidFind(f) {   // TFT 없는 건 (자재 · 시스템 등)
   obj = null; const a = agentOf(f.rule), ev = f.evidence || {};
@@ -433,9 +440,9 @@ function renderRight() {
   }
   if (!obj) { $('rTop').innerHTML = '<div class="ex">왼쪽에서 하나를 고르면 여기에 연결된 것과 조치가 나와요</div>'; return; }
   const { type, chain, firstAt, all, finds } = obj, isT = type === 'tft';
-  const rmaOf = s => all.filter(e => (isT ? e.detector_sn : e.tft_sn) === s && e.kind === 'RMA 접수').length;
+  const rmaOf = s => all.filter(e => (isT ? e.detector_sn : e.tft_sn) === s && FIXK.test(e.kind)).length;
   $('rTop').innerHTML = `<div class="h3">연결된 ${isT ? '제품' : 'TFT'} <span class="ex">${chain.length}개 · 시간순</span></div>
-    ${chain.map(s => `<div class="lrow"><span class="pill ${isT ? 'k-ship' : 'k-in'}">${isT ? '제품' : 'TFT'}</span><span class="lk mono" ${isT ? 'data-p' : 'data-t'}="${esc(s)}">${esc(s)}</span><span class="ex">${md(firstAt(s))}</span>${rmaOf(s) ? `<span class="pill k-rma" style="margin-left:auto">RMA ${rmaOf(s)}</span>` : ''}</div>`).join('') || '<div class="ex">연결된 기록 없음</div>'}
+    ${chain.map(s => `<div class="lrow"><span class="pill ${isT ? 'k-ship' : 'k-in'}">${isT ? '제품' : 'TFT'}</span><span class="lk mono" ${isT ? 'data-p' : 'data-t'}="${esc(s)}">${esc(s)}</span><span class="ex">${md(firstAt(s))}</span>${rmaOf(s) ? `<span class="pill k-rma" style="margin-left:auto">수리 ${rmaOf(s)}</span>` : ''}</div>`).join('') || '<div class="ex">연결된 기록 없음</div>'}
     <div class="h3" style="margin-top:18px;font-size:14px">에이전트 확인</div>
     ${finds.map(f => `<div class="lrow" style="cursor:pointer" data-fopen="${f.id}"><span class="pill ${STCLS[f.status]}">${ST[f.status]}</span><span style="font-size:13.5px">${esc(f.title)}</span></div>`).join('') || '<div class="ex">걸린 건 없음</div>'}
     <button class="btn" id="objX" style="width:100%;justify-content:center;margin-top:16px">⬇ 이 이력 엑셀로</button>`;
