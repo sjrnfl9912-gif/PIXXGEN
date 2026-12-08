@@ -58,7 +58,10 @@ a{color:inherit;text-decoration:none}
 .r1:hover{background:#fafbfc}.r1.sel{background:var(--sel)}
 .r1 .sn{font-weight:800;font-size:14.5px}.r1 .sub{color:var(--t2);font-size:13px}
 .r1 .rt{text-align:right;font-size:12.5px;color:var(--t2);white-space:nowrap}
-.r1.f-open{border-left-color:var(--warn)}.r1.f-held{border-left-color:var(--t3)}.r1.f-approved,.r1.f-published{border-left-color:var(--ship)}.r1.f-resolved{border-left-color:var(--ok)}
+.r1.f-open{border-left-color:var(--warn)}.r1.f-held{border-left-color:var(--t3)}.r1.f-approved,.r1.f-published{border-left-color:var(--ship)}.r1.f-resolved{border-left-color:var(--ok)}.r1.f-ref{border-left-color:var(--line)}
+.grp{padding:14px 16px 6px;font-size:12.5px;color:var(--t3);border-bottom:1px solid var(--line)}
+.flowline{display:flex;align-items:center;gap:2px;font-size:11.5px;color:var(--t3);margin-top:16px;flex-wrap:wrap}
+.flowline span{border:1px solid var(--line);border-radius:99px;padding:1px 6px;background:#fff;white-space:nowrap}.flowline span.now{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
 .r1 .tt{grid-column:1/-1;font-size:14px;font-weight:600}
 .more{text-align:center;color:var(--t3);font-size:12.5px;padding:14px}
 .empty{color:var(--t3);text-align:center;padding:40px 16px;line-height:1.8}
@@ -163,10 +166,10 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
   <a class="app on" href="agent.html">🤖 제조 에이전트 <span class="b hide" id="navOpen">0</span></a>
   <div class="r">
     <button class="liveb idle" id="liveBtn" title="실행 기록 열기"><i></i><span>불러오는 중…</span></button>
-    <a class="btn pri" data-run href="pixxgen://agent" title="실행 PC에서 지금 바로 감지 → 대조 → 발행 → AI 초안">▶<span> 지금 실행</span></a>
-    <button class="btn" data-pub="req">📤<span> 조치 요청</span></button>
+    <a class="btn pri" data-run href="pixxgen://agent" title="실행 PC에서 지금 바로 감지 → 대조 → AI 초안">▶<span> 지금 실행</span></a>
+    <button class="btn" data-pub="req" title="조치 중인 건 전체 — 카톡용 문안">📤<span> 조치 요청</span></button>
     <button class="btn" data-pub="brief">💬<span> 제조본부 브리핑</span></button>
-    <button class="btn hide" id="edNav" title="승인 로그인 끄기">✏️<span> 승인 로그인 끄기</span></button>
+    <button class="btn hide" id="edNav" title="편집 로그인 끄기">✏️<span> 편집 로그인 끄기</span></button>
   </div>
 </header>
 
@@ -184,7 +187,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
   <aside class="R">
     <div class="rs" id="rTop"></div>
     <div class="rs"><div class="h3">에이전트 <span class="ex" id="agMeta">매일 17:30</span></div><div id="agents"></div></div>
-    <div class="rs"><div class="h3">발행</div><div id="pubs"></div></div>
+    <div class="rs"><div class="h3">문안 · 보고</div><div id="pubs"></div></div>
     <div class="rs"><div class="h3">이번 달</div><div class="month" id="month"></div><div class="ex" style="margin-top:12px" id="note"></div></div>
   </aside>
 </div>
@@ -195,19 +198,19 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
     <a class="btn pri" data-run href="pixxgen://agent">▶ 지금 실행</a><button class="btn" id="dClose" title="닫기 (Esc)">✕</button></div>
   <div class="dbody">
     <div class="runinfo" id="runInfo"></div>
-    <span class="pcchip" id="pcHost"><span id="pcName">💻 실행 PC: -</span><span class="bar"><i id="pcBar"></i></span></span><span class="pcchip fut">🗄 사내 서버(NAS) — 허가 나면 이전 예정</span><span class="pcchip fut">⟳ 매일 17:30 자동 · 승인 지점 2곳</span>
+    <span class="pcchip" id="pcHost"><span id="pcName">💻 실행 PC: -</span><span class="bar"><i id="pcBar"></i></span></span><span class="pcchip fut">🗄 사내 서버(NAS) — 허가 나면 이전 예정</span><span class="pcchip fut">⟳ 매일 17:30 자동 · 사람 확인 2곳</span>
     <div class="tlx" id="tlx"><div class="rail"><div class="fill" id="tlFill"></div></div></div>
-    <div class="bign"><div><p>감지</p><b id="nDet">0</b></div><div><p>AI 초안</p><b id="nDr">0</b></div><div><p>발행</p><b id="nPub">0</b></div><div><p>자동 해결</p><b id="nRes" style="color:var(--ok)">0</b></div></div>
+    <div class="bign"><div><p>감지</p><b id="nDet">0</b></div><div><p>AI 초안</p><b id="nDr">0</b></div><div><p>조치 시작</p><b id="nPub">0</b></div><div><p>자동 해결</p><b id="nRes" style="color:var(--ok)">0</b></div></div>
     <div class="h3" style="margin-top:6px"><span id="streamTitle">실시간 로그</span> <span class="ex" id="liveRunId">-</span><span class="ex" id="liveDur" style="margin-left:auto"></span></div>
     <div class="stream" id="stream"></div>
     <div class="replay"><span class="ex">지난 실행을 처음부터 다시 재생</span><button class="mini" id="replayBtn">▶ 다시 보기</button><button class="mini sp on" data-sp="1">1×</button><button class="mini sp" data-sp="3">3×</button></div>
-    <p class="ex" style="margin-top:12px;line-height:1.7">감지 → 대조(어제 건이 사라졌으면 자동 해결) → 승인된 건 발행 → AI 초안 · 제조본부 브리핑 순서로 돌아요. 이 화면을 켜 두면 17:30 실행이 실시간으로 보입니다.</p>
+    <p class="ex" style="margin-top:12px;line-height:1.7">감지 → 대조(조치 중이던 건이 사라졌으면 자동 해결) → 조치하기로 한 건 기록 → AI 초안 · 제조본부 브리핑 순서로 돌아요. 이 화면을 켜 두면 17:30 실행이 실시간으로 보입니다.</p>
   </div>
 </aside>
 
 <div class="mbg" id="mbg"></div>
 <div class="modal" id="txtModal"><h3 id="txtTitle"></h3><pre id="txtBody"></pre><div class="mrow"><button class="btn" data-close>닫기</button><button class="btn pri" id="txtCopy">복사</button></div></div>
-<div class="modal" id="edModal"><h3>✏️ 승인하려면 편집 비밀번호</h3>
+<div class="modal" id="edModal"><h3>✏️ 조치를 정하려면 편집 비밀번호</h3>
   <p>팀 공용 편집 비밀번호예요. 이 페이지를 닫으면 자동으로 꺼지고, 출하 관리 화면의 편집 모드에는 영향이 없어요.</p>
   <input type="password" id="edPw" placeholder="편집 비밀번호" autocomplete="current-password"><div class="err" id="edErr"></div>
   <div class="mrow"><button class="btn" data-close>취소</button><button class="btn pri" id="edOk">확인</button></div></div>
@@ -250,13 +253,22 @@ const RULE = {
   sys_job_fail: '자동 작업 실패', sys_job_missing: '자동 작업 안 돎', sys_ai_warn: 'AI 점검 확인', sys_db_io: 'DB 쓰기 급증', stale_wip: '완료 후 출하 흔적 없음',
 };
 const rname = r => RULE[r] || r;
-const ST = { open: '확인 필요', held: '보류', approved: '승인됨', published: '발행됨', resolved: '해결' };
+// 「조치하기로 함」(approved) 은 누른 즉시 조치 중 — 17:30 실행이 published 로 바꿔 시각만 남김 (화면에서는 같은 상태)
+const ST = { open: '확인 필요', held: '보류', approved: '조치 중', published: '조치 중', resolved: '해결' };
 const STCLS = { open: 'k-ag', held: 'k-gray', approved: 'k-ship', published: 'k-ship', resolved: 'k-ok' };
-const LIVE = ['open', 'held'];
+const LIVE = ['open', 'held'], DOING = ['approved', 'published'];
+const isRef = f => f.severity === 'info' && LIVE.includes(f.status);   // 참고 = 누를 것 없이 보기만 (고쳐지면 자동으로 사라짐)
+const isTodo = f => f.status === 'open' && !isRef(f), isDoing = f => DOING.includes(f.status);
+const stName = f => isRef(f) ? '참고' : ST[f.status], stCls = f => isRef(f) ? 'k-gray' : STCLS[f.status];
+const tabOf = f => isDoing(f) ? 'doing' : f.status === 'resolved' ? 'resolved' : 'open';
+const TABS = { open: '확인 필요', doing: '조치 중', resolved: '해결 7일' };
+const GROUPS = { open: [[isTodo], [f => f.status === 'held' && !isRef(f), '보류', '내일 다시 볼 것'], [isRef, '참고', '누를 것 없이 보기만 · 고쳐지면 자동으로 사라짐']],
+  doing: [[isDoing]], resolved: [[f => f.status === 'resolved']] };
+const mdL = s => s ? md(ymd(new Date(s))) : '';   // DB 시각(UTC) → 이 PC 날짜
 const HIDE = new Set(['작업자', '담당', '시트']);   // 화면에 사람 이름 안 띄움
 
 let D = { daily: [], finds: [] }, ed = null;
-let mode = 'todo', stFilt = 'open', agentFilt = 'all', lfilt = 'all';
+let mode = 'todo', stFilt = 'open', agentFilt = 'all', lfilt = 'all';   // stFilt = TABS 의 키
 let rows = [], total = 0, page = 0, busy = false, endReached = false, listTok = 0, objTok = 0, timer = 0;
 let sel = null, obj = null;   // sel = {k:'find',id} | {k:'tft',sn} | {k:'prod',sn}
 
@@ -274,7 +286,7 @@ let loadedAt = 0;
 const flow = () => D.daily[0]?.flow || {};
 const agInfo = a => flow()['에이전트']?.[a] || { 수집: a === '판독' ? '연결 예정' : '-', 건수: 0, 지표: {} };
 const liveOf = a => D.finds.filter(x => LIVE.includes(x.status) && (a === 'all' || agentOf(x.rule) === a));
-const openN = () => D.finds.filter(x => x.status === 'open').length;
+const openN = () => D.finds.filter(isTodo).length;
 
 // ════════ 왼쪽: 확인 필요 · TFT · 제품 ════════
 const clean = s => s.trim().toUpperCase().replace(/[^A-Z0-9가-힣\-_ ]/g, '');
@@ -300,15 +312,17 @@ const FIX1 = 'or(rma_cnt.gt.0,repair_cnt.gt.0)', FIX2 = 'or(rma_cnt.gte.2,repair
 const orAll = (q, ors) => ors.length === 1 ? q.or(ors[0].slice(3, -1)) : ors.length ? q.or(`and(${ors.join(',')})`) : q;
 const fixN = r => (r.rma_cnt || 0) + (r.repair_cnt || 0);
 const fixPill = r => fixN(r) ? `<span class="pill k-rma" title="무상 · 미기재 ${r.rma_cnt || 0} · 유상 ${r.repair_cnt || 0}">수리 ${fixN(r)}${r.repair_cnt ? ` (유상 ${r.repair_cnt})` : ''}</span><br>` : '';
-const todoList = () => D.finds.filter(x => x.status === stFilt && (agentFilt === 'all' || agentOf(x.rule) === agentFilt));
+const inAg = x => agentFilt === 'all' || agentOf(x.rule) === agentFilt;
+const todoGroups = () => GROUPS[stFilt].map(([t, ...h]) => [D.finds.filter(x => inAg(x) && t(x)), h]);
+const todoList = () => todoGroups().flatMap(g => g[0]);   // 화면에 보이는 순서 그대로 (↑↓ 이동)
 
 function renderLeftHead() {
   $('seg').innerHTML = [['todo', `확인 필요${openN() ? ` <b>${openN()}</b>` : ''}`], ['tft', 'TFT'], ['prod', '제품']].map(([k, n]) => `<button data-mode="${k}" class="${mode === k ? 'on' : ''}">${n}</button>`).join('');
   $('sbox').classList.toggle('hide', mode === 'todo'); $('xlsx').classList.toggle('hide', mode === 'todo');
   if (mode === 'todo') {
-    const base = D.finds.filter(x => agentFilt === 'all' || agentOf(x.rule) === agentFilt);
-    $('chips').innerHTML = [['open', '확인 필요'], ['held', '보류'], ['approved', '승인됨'], ['published', '발행됨'], ['resolved', '해결 7일']]
-      .map(([k, l]) => `<button data-st="${k}" class="${stFilt === k ? 'on' : ''}">${l} ${base.filter(x => x.status === k).length}</button>`).join('')
+    const base = D.finds.filter(inAg);
+    $('chips').innerHTML = Object.entries(TABS)
+      .map(([k, l]) => `<button data-st="${k}" class="${stFilt === k ? 'on' : ''}">${l} ${base.filter(k === 'open' ? isTodo : x => tabOf(x) === k).length}</button>`).join('')
       + (agentFilt !== 'all' ? `<button class="ag on" data-agx="1">${esc(agentFilt)} ✕</button>` : '');
   } else {
     $('q').placeholder = mode === 'tft' ? 'TFT · 디텍터 S/N 일부만 넣어도 돼요' : '디텍터 S/N · TFT · 출하처 · 품명 · 국가';
@@ -317,13 +331,15 @@ function renderLeftHead() {
   }
 }
 function renderTodo() {
-  const L = todoList();
-  $('lcnt').innerHTML = `<span>${ST[stFilt]} <b>${L.length}</b>건${stFilt === 'open' && L.length ? ' · <kbd>A</kbd> 승인 <kbd>H</kbd> 보류 <kbd>↓</kbd> 다음' : ''}</span>`;
-  $('rows').innerHTML = L.map(f => { const a = agentOf(f.rule), ev = f.evidence || {};
+  const G = todoGroups(), n = G[0][0].length;
+  $('lcnt').innerHTML = `<span>${TABS[stFilt]} <b>${n}</b>건${stFilt === 'open' && n ? ' · <kbd>A</kbd> 조치 <kbd>H</kbd> 보류 <kbd>↓</kbd> 다음' : ''}</span>`;
+  const row = f => { const a = agentOf(f.rule), ev = f.evidence || {};
     const who = f.tft_sn || ev['옛 코드'] || ev['라벨'] || ev['작업'] || ev['요청'] || '';
-    return `<div class="r1 f-${f.status} ${sel?.k === 'find' && sel.id === f.id ? 'sel' : ''}" data-fid="${f.id}"><div class="sub">${AGENTS[a].icon} ${a} · ${esc(rname(f.rule))}</div><div class="rt">${md(f.first_seen)}</div>
-      ${who ? `<div class="sn mono" style="grid-column:1/-1">${esc(who)}</div>` : ''}<div class="tt">${esc(f.title)}</div></div>`; }).join('')
-    || `<div class="empty">${stFilt === 'open' ? '확인할 건이 없어요 👍<br>에이전트가 매일 17:30에 다시 살펴봐요' : '없어요'}</div>`;
+    return `<div class="r1 f-${isRef(f) ? 'ref' : f.status} ${sel?.k === 'find' && sel.id === f.id ? 'sel' : ''}" data-fid="${f.id}"><div class="sub">${AGENTS[a].icon} ${a} · ${esc(rname(f.rule))}</div><div class="rt">${md(f.first_seen)}</div>
+      ${who ? `<div class="sn mono" style="grid-column:1/-1">${esc(who)}</div>` : ''}<div class="tt">${esc(f.title)}</div></div>`; };
+  const body = G.map(([L, h]) => L.length ? (h.length ? `<div class="grp">${h[0]} ${L.length}건 — ${h[1]}</div>` : '') + L.map(row).join('') : '').join('');
+  $('rows').innerHTML = (stFilt === 'open' && !n ? `<div class="empty"${body ? ' style="padding:22px 16px"' : ''}>확인할 건이 없어요 👍<br>에이전트가 매일 17:30에 다시 살펴봐요</div>` : '')
+    + (body || (stFilt === 'open' ? '' : '<div class="empty">없어요</div>'));
 }
 async function loadList(reset) {
   if (mode === 'todo') return;
@@ -427,7 +443,7 @@ function renderMid() {
       ${near.length ? `<div class="h3" style="font-size:14px">비슷한 번호</div>${near.map(s => `<div class="lrow"><span class="lk mono" ${isT ? 'data-t' : 'data-p'}="${esc(s)}">${esc(s)}</span></div>`).join('')}` : ''}</div>`;
     return;
   }
-  const extra = [...finds.map(f => ({ at: f.first_seen, kind: '에이전트 감지', src: 'agent', tft_sn: f.tft_sn, detail: { 규칙: rname(f.rule), 상태: ST[f.status], 내용: f.title } })),
+  const extra = [...finds.map(f => ({ at: f.first_seen, kind: '에이전트 감지', src: 'agent', tft_sn: f.tft_sn, detail: { 규칙: rname(f.rule), 상태: stName(f), 내용: f.title } })),
     ...pcb.map(x => ({ at: x.found_date, kind: 'PCB 불량', src: 'pcb', detail: { 라벨: x.label, 구분: x.cat, '부품 S/N': x.part_sn, 상태: x.status } }))];
   const list = sortEv([...all, ...extra]);
   const rma = all.filter(e => FIXK.test(e.kind)).length, rep = all.filter(e => e.kind === '유상 수리').length;
@@ -447,7 +463,7 @@ function renderMid() {
 }
 function renderMidFind(f) {   // TFT 없는 건 (자재 · 시스템 등)
   obj = null; const a = agentOf(f.rule), ev = f.evidence || {};
-  $('mid').innerHTML = `<div class="oh"><span class="pill k-ag">${AGENTS[a].icon} ${a} 에이전트</span><span class="pill ${STCLS[f.status]}">${ST[f.status]}</span></div>
+  $('mid').innerHTML = `<div class="oh"><span class="pill k-ag">${AGENTS[a].icon} ${a} 에이전트</span><span class="pill ${stCls(f)}">${stName(f)}</span></div>
     <div class="oname" style="font-size:22px;margin-top:8px">${esc(f.title)}</div><div class="osub">${esc(rname(f.rule))} · ${md(f.first_seen)} 처음 감지 · ${md(f.last_seen)} 마지막 확인</div>
     <div class="card"><div class="h3">근거 — 연결된 기록</div>${evKv(ev)}</div>`;
 }
@@ -459,11 +475,15 @@ function renderRight() {
   if (sel?.k === 'find') {
     const f = D.finds.find(x => x.id === sel.id); if (!f) { $('rTop').innerHTML = ''; return; }
     const ev = f.evidence || {};
-    const okl = f.status === 'published' ? `📤 ${md(f.published_at)} 발행 — 사라지면 자동 해결` : f.status === 'resolved' ? `✓ ${md(f.last_seen)} 이후 안 잡힘` : f.status === 'approved' ? '✓ 승인 — 17:30 조치 요청으로 발행' : '';
-    const btn = f.status === 'approved' ? `<div class="act"><button class="btn" data-id="${f.id}" data-d="open">승인 취소</button></div>`
-      : LIVE.includes(f.status) ? `<div class="act"><button class="btn" data-id="${f.id}" data-d="held" ${f.status === 'held' ? 'disabled' : ''}>보류 <kbd>H</kbd></button><button class="btn pri" data-id="${f.id}" data-d="approved">승인 <kbd style="background:none;color:#fff;border-color:#555">A</kbd></button></div>
-        <div class="ex" style="margin-top:8px">승인하면 17:30에 담당자 조치 요청으로 나가요 · 처리하면 다음 건으로 넘어가요</div>` : '';
-    $('rTop').innerHTML = `<div class="h3">조치 <span class="pill ${STCLS[f.status]}">${ST[f.status]}</span></div>
+    const flowLine = now => `<div class="flowline">${['감지', '확인', '조치 중', '자동 재확인', '해결'].map((s, i) => `<span class="${i === now ? 'now' : ''}">${s}</span>`).join('→')}</div>`;
+    const okl = isDoing(f) ? `✓ ${mdL(f.decided_at || f.published_at)} 조치하기로 함` : f.status === 'resolved' ? `✓ ${md(f.last_seen)} 이후 안 잡힘` : '';
+    const btn = isRef(f) ? `<div class="ex" style="margin-top:14px;font-size:13.5px;line-height:1.7">참고 건이에요 — 누를 것 없이 보기만 하면 됩니다. 고쳐지면 다음 실행 때 자동으로 사라져요.</div>`
+      : LIVE.includes(f.status) ? `<div class="act"><button class="btn" data-id="${f.id}" data-d="held" ${f.status === 'held' ? 'disabled' : ''}>보류 <kbd>H</kbd></button><button class="btn pri" data-id="${f.id}" data-d="approved">✓ 조치하기로 함 <kbd style="background:none;color:#fff;border-color:#555">A</kbd></button></div>
+        <div class="ex" style="margin-top:8px">누르면 바로 「조치 중」으로 옮기고 다음 건으로 넘어가요</div>${flowLine(1)}`
+      : isDoing(f) ? `<div class="act"><button class="btn" data-id="${f.id}" data-d="open">되돌리기</button><button class="btn pri" data-copy="${f.id}">📋 카톡용 복사</button></div>
+        <div class="ex" style="margin-top:8px;line-height:1.7">자동으로는 어디에도 보내지 않아요 — 복사해서 담당자에게 직접 전하면 됩니다. 고쳐지면 다음 17:30 실행이 「해결」로 옮겨요.</div>${flowLine(2)}`
+      : flowLine(4);
+    $('rTop').innerHTML = `<div class="h3">조치 <span class="pill ${stCls(f)}">${stName(f)}</span></div>
       <div style="font-size:15.5px;font-weight:800;line-height:1.45">${esc(f.title)}</div>
       ${f.note ? `<div class="quote" style="color:var(--warn)">⚠ ${esc(f.note)}</div>` : ''}
       <div class="quote" style="margin-top:12px"><b>AI 조치 초안</b>\n${f.draft ? esc(f.draft) : '<span style="color:var(--t3)">준비 중 — 다음 자동 실행(17:30) 때 작성돼요</span>'}</div>
@@ -477,7 +497,7 @@ function renderRight() {
   $('rTop').innerHTML = `<div class="h3">연결된 ${isT ? '제품' : 'TFT'} <span class="ex">${chain.length}개 · 시간순</span></div>
     ${chain.map(s => `<div class="lrow"><span class="pill ${isT ? 'k-ship' : 'k-in'}">${isT ? '제품' : 'TFT'}</span><span class="lk mono" ${isT ? 'data-p' : 'data-t'}="${esc(s)}">${esc(s)}</span><span class="ex">${md(firstAt(s))}</span>${rmaOf(s) ? `<span class="pill k-rma" style="margin-left:auto">수리 ${rmaOf(s)}</span>` : ''}</div>`).join('') || '<div class="ex">연결된 기록 없음</div>'}
     <div class="h3" style="margin-top:18px;font-size:14px">에이전트 확인</div>
-    ${finds.map(f => `<div class="lrow" style="cursor:pointer" data-fopen="${f.id}"><span class="pill ${STCLS[f.status]}">${ST[f.status]}</span><span style="font-size:13.5px">${esc(f.title)}</span></div>`).join('') || '<div class="ex">걸린 건 없음</div>'}
+    ${finds.map(f => `<div class="lrow" style="cursor:pointer" data-fopen="${f.id}"><span class="pill ${stCls(f)}">${stName(f)}</span><span style="font-size:13.5px">${esc(f.title)}</span></div>`).join('') || '<div class="ex">걸린 건 없음</div>'}
     <button class="btn" id="objX" style="width:100%;justify-content:center;margin-top:16px">⬇ 이 이력 엑셀로</button>`;
 }
 const METRIC = {
@@ -499,21 +519,21 @@ function renderPubs() {
   const fl = flow(), ag = k => agInfo(k).지표 || {};
   const pcbLast = ag('PCB')['보고 마지막'] || '', pcbFail = /실패/.test(pcbLast) || liveOf('PCB').some(x => x.rule === 'pcb_report_fail');
   $('pubs').innerHTML = [
-    ['📤 조치 요청', '승인된 건 → 담당자 카톡용 · 17:30', `${fl['발행'] || 0}건 오늘`, '', 'req'],
+    ['📤 조치 요청', '조치 중인 건 전체 · 카톡용 문안', `${D.finds.filter(isDoing).length}건`, '', 'req'],
     ['💬 제조본부 브리핑', 'AI 작성 · 4줄', fl['브리핑'] ? '오늘 작성' : '-', '', 'brief'],
     ['✉ 연구소 PCB 보고', '메일 · 금 17:00', pcbFail ? '발송 실패' : (pcbLast ? md(pcbLast) + ' ' + (pcbLast.split(' ')[2] || '') : '-'), pcbFail ? 'b' : '', ''],
     ['₩ ERP 전표 저장', '자재불출 · 대조 통과분만', `${ag('자재')['ERP 오늘 저장'] ?? '-'}건 오늘`, '', ''],
   ].map(([t, s, v, c, k]) => `<div class="pub"><div>${t}<small>${s}</small></div><span class="v ${c}">${esc(v)}</span>${k ? `<button class="mini" data-pub="${k}">보기</button>` : '<span></span>'}</div>`).join('');
 }
 function renderMonth() {
-  const c = s => D.finds.filter(x => x.status === s).length, month = today.slice(0, 7), fl = flow(), pg = agInfo('공정').지표 || {};
+  const c = t => D.finds.filter(t).length, month = today.slice(0, 7), fl = flow(), pg = agInfo('공정').지표 || {};
   const resM = D.daily.filter(x => x.day.startsWith(month)).reduce((s, x) => s + (x.resolved_cnt || 0), 0);
-  $('month').innerHTML = [[`${c('open')}`, '확인 필요 (보류 ' + c('held') + ')'], [`${c('approved') + c('published')}`, `조치 중 (승인 ${c('approved')} · 발행 ${c('published')})`], [`${resM}`, '이번 달 해결'],
+  $('month').innerHTML = [[`${c(isTodo)}`, `확인 필요 (보류 ${c(x => x.status === 'held' && !isRef(x))} · 참고 ${c(isRef)})`], [`${c(isDoing)}`, '조치 중'], [`${resM}`, '이번 달 해결'],
     [((pg['조립 폴더'] || 0) + (pg['1차 검사 대기'] || 0) + (pg['2차 검사 대기'] || 0)).toLocaleString(), '공정 중인 TFT']].map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
   $('note').textContent = D.daily[0] ? `기준 ${fl['기간'] || ''} · DB 쓰기 ${fl['DB 쓰기 MB'] ?? '-'}MB/일` : '';
   const day = D.daily[0], at = day ? new Date(day.run_at) : null;
   $('agMeta').textContent = at ? `마지막 감지 ${md(day.day)} ${hm(at)}` : '매일 17:30';
-  $('navOpen').textContent = c('open'); $('navOpen').classList.toggle('hide', !c('open'));
+  $('navOpen').textContent = c(isTodo); $('navOpen').classList.toggle('hide', !c(isTodo));
 }
 function renderAll() { renderLeftHead(); if (mode === 'todo') renderTodo(); renderRight(); renderAgents(); renderPubs(); renderMonth(); }
 
@@ -548,27 +568,44 @@ function askEdit() {
 async function decide(id, status) {
   const f = D.finds.find(x => x.id === id); if (!f || f.status === status) return;
   if (!ed) { ed = await askEdit(); if (!ed) return; $('edNav').classList.remove('hide'); }
-  const { error } = await ed.from('agent_finding').update({ status, decided_by: '편집 모드 (에이전트 화면)', decided_at: new Date().toISOString() }).eq('id', id);
+  const at = new Date().toISOString();
+  const { error } = await ed.from('agent_finding').update({ status, decided_by: '편집 모드 (에이전트 화면)', decided_at: at }).eq('id', id);
   if (error) {
-    if (/jwt|expired|401/i.test(error.message + ' ' + (error.code || ''))) { ed.auth.signOut().catch(() => {}); ed = null; $('edNav').classList.add('hide'); toast('승인 로그인이 풀렸어요 — 다시 로그인해 주세요', true); return decide(id, status); }
+    if (/jwt|expired|401/i.test(error.message + ' ' + (error.code || ''))) { ed.auth.signOut().catch(() => {}); ed = null; $('edNav').classList.add('hide'); toast('편집 로그인이 풀렸어요 — 다시 로그인해 주세요', true); return decide(id, status); }
     toast('저장 실패: ' + error.message, true); return;
   }
-  const L0 = todoList(), i0 = L0.findIndex(x => x.id === id);
-  f.status = status;
-  toast(status === 'approved' ? '승인 — 17:30에 조치 요청으로 발행돼요' : status === 'held' ? '보류함 — 내일 다시 보여요' : '승인 취소');
+  const i0 = Math.max(0, todoList().findIndex(x => x.id === id));
+  f.status = status; f.decided_at = at;
+  toast(status === 'approved' ? '조치 중으로 옮겼어요' : status === 'held' ? '보류함 — 내일 다시 보여요' : '확인 필요로 되돌렸어요');
   renderAll();
-  if (mode === 'todo' && sel?.k === 'find' && sel.id === id && f.status !== stFilt) { const L = todoList(); const n = L[Math.min(i0, L.length - 1)]; if (n) openFind(n.id, true); else renderRight(); }
+  if (mode !== 'todo' || sel?.k !== 'find' || sel.id !== id) return;
+  // 조치 · 보류 뒤에는 다음 「확인 필요」 건으로, 되돌린 뒤에는 그 탭의 다음 건으로 — 없으면 이 건에 그대로
+  const L = todoList(), n = status === 'open' ? (L.includes(f) ? null : L[Math.min(i0, L.length - 1)]) : [...L.slice(i0), ...L].find(isTodo);
+  if (n) openFind(n.id, true); else if (f.tft_sn) renderMid(); else renderMidFind(f);
 }
-$('edNav').onclick = async () => { await ed?.auth.signOut(); ed = null; $('edNav').classList.add('hide'); toast('승인 로그인 껐어요'); };
+$('edNav').onclick = async () => { await ed?.auth.signOut(); ed = null; $('edNav').classList.add('hide'); toast('편집 로그인 껐어요'); };
+
+// 카톡용 문안 — 종류별로 묶고, 건마다 번호 + AI 초안 첫 줄 (자동으로는 어디에도 안 보냄)
+function reqText(list) {
+  if (!list.length) return '';
+  const out = [`[조치 요청] ${+today.slice(5, 7)}/${+today.slice(8)} · ${list.length}건`, '(조치하면 다음 17:30 실행이 자동으로 재확인)'], g = {};
+  list.forEach(f => (g[f.rule] ||= []).push(f));
+  for (const [rule, fs] of Object.entries(g)) {
+    out.push(`■ ${rname(rule)} ${fs.length}건`);
+    fs.forEach(f => { const who = [f.tft_sn, f.evidence?.['생산번호']].filter(Boolean).join(' '), act = (f.draft || f.title || '').split('\n')[0]; out.push(who ? `- ${who}: ${act}` : `- ${act}`); });
+  }
+  return out.join('\n');
+}
+async function copy(t) { try { await navigator.clipboard.writeText(t); toast('✓ 복사됨 — 카톡에 붙여넣기'); } catch (e) { toast('복사 실패 — 직접 선택해서 복사하세요', true); } }
 
 function showText(kind) {
-  const fl = flow();
-  $('txtTitle').textContent = kind === 'brief' ? '💬 오늘 제조본부 브리핑 (AI 작성)' : '📤 오늘 조치 요청';
+  const fl = flow(), doing = D.finds.filter(isDoing);
+  $('txtTitle').textContent = kind === 'brief' ? '💬 오늘 제조본부 브리핑 (AI 작성)' : `📤 조치 중 ${doing.length}건 — 카톡용 문안`;
   $('txtBody').textContent = kind === 'brief' ? (fl['브리핑'] || '아직 오늘 브리핑이 없어요 (매일 17:30 자동 작성)')
-    : (fl['조치 요청'] || '오늘 발행된 조치 요청이 없어요 — 승인한 건이 17:30에 조치 요청으로 묶여요');
+    : (reqText(doing) || '조치 중인 건이 없어요 — 「조치하기로 함」을 누른 건이 여기에 모여요');
   openModal('txtModal');
 }
-$('txtCopy').onclick = async () => { try { await navigator.clipboard.writeText($('txtBody').textContent); toast('✓ 복사됨 — 카톡에 붙여넣기'); } catch (e) { toast('복사 실패 — 직접 선택해서 복사하세요', true); } };
+$('txtCopy').onclick = () => copy($('txtBody').textContent);
 $('txtModal').querySelector('[data-close]').onclick = closeAll; $('mbg').onclick = closeAll;
 
 // ── 엑셀 ──
@@ -593,7 +630,7 @@ function exportObj() {
 }
 
 // ════════ 실행 기록 (LIVE · 다시 보기) — 에이전트가 단계마다 남기는 agent_event 를 실시간으로 받아 그림 ════════
-const TL = [['start', '시작'], ['collect', '수집 · 대조'], ['reconcile', '정리'], ['publish', '발행'], ['drafting', 'AI 초안'], ['done', '완료']];
+const TL = [['start', '시작'], ['collect', '수집 · 대조'], ['reconcile', '정리'], ['publish', '조치 기록'], ['drafting', 'AI 초안'], ['done', '완료']];
 let lastEvents = null, liveRunId = null, speed = 1, replayTimers = [], liveOn = false, cnt = { det: 0, dr: 0, pub: 0, res: 0 };
 const tsec = e => new Date(e.at).getTime() / 1000;
 const drawer = on => { $('drawer').classList.toggle('on', on); $('dbg').classList.toggle('on', on); };
@@ -611,7 +648,7 @@ function tlStep(step) {
   $('tlFill').style.width = (idx / (TL.length - 1)) * 100 + '%'; $('pcBar').style.width = (idx / (TL.length - 1)) * 100 + '%';
 }
 function streamAdd(e) {
-  const d = new Date(e.at), tag = e.agent || ({ start: '시작', reconcile: '대조', publish: '발행', drafting: 'AI', draft: 'AI 초안', brief: '브리핑', resolve: '재확인', done: '완료', error: '오류' }[e.step] || e.step);
+  const d = new Date(e.at), tag = e.agent || ({ start: '시작', reconcile: '대조', publish: '조치', drafting: 'AI', draft: 'AI 초안', brief: '브리핑', resolve: '재확인', done: '완료', error: '오류' }[e.step] || e.step);
   const div = document.createElement('div');
   div.innerHTML = `<span class="t">${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}</span> <span class="${esc(e.level)}">${esc(tag)}</span> ${esc(e.msg)}`;
   const s = $('stream'); s.appendChild(div); while (s.children.length > 80) s.firstChild.remove(); s.scrollTop = s.scrollHeight;
@@ -697,7 +734,7 @@ $('liveBtn').onclick = () => drawer(true); $('dClose').onclick = () => drawer(fa
 // ════════ 이벤트 ════════
 function setMode(m) { if (mode === m) return; mode = m; lfilt = 'all'; renderLeft(); }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-mode],[data-st],[data-agx],[data-lf],[data-fid],.r1[data-i],[data-ag],[data-id],[data-pub],[data-t],[data-p],[data-fopen],#objX'); if (!t) return;
+  const t = e.target.closest('[data-mode],[data-st],[data-agx],[data-lf],[data-fid],.r1[data-i],[data-ag],[data-id],[data-copy],[data-pub],[data-t],[data-p],[data-fopen],#objX'); if (!t) return;
   const ds = t.dataset;
   if (ds.mode) setMode(ds.mode);
   else if (ds.st) { stFilt = ds.st; renderLeftHead(); renderTodo(); }
@@ -707,10 +744,11 @@ document.addEventListener('click', e => {
   else if (ds.i != null && t.matches('.r1')) { const r = rows[+ds.i]; if (r) openObj(mode, r[LM[mode].key]); }
   else if (ds.ag) { agentFilt = agentFilt === ds.ag ? 'all' : ds.ag; mode = 'todo'; stFilt = 'open'; renderAll(); renderLeft(); }
   else if (ds.id) decide(+ds.id, ds.d);
+  else if (ds.copy) copy(reqText(D.finds.filter(x => x.id === +ds.copy)));
   else if (ds.pub) showText(ds.pub);
   else if (ds.t) openObj('tft', ds.t);
   else if (ds.p) openObj('prod', ds.p);
-  else if (ds.fopen) { mode = 'todo'; const f = D.finds.find(x => x.id === +ds.fopen); if (f) stFilt = f.status; renderLeft(); openFind(+ds.fopen); }
+  else if (ds.fopen) { mode = 'todo'; const f = D.finds.find(x => x.id === +ds.fopen); if (f) stFilt = tabOf(f); renderLeft(); openFind(+ds.fopen); }
   else if (t.id === 'objX') exportObj();
 });
 $('rows').addEventListener('scroll', () => { const r = $('rows'); if (mode !== 'todo' && r.scrollTop + r.clientHeight > r.scrollHeight - 400) loadList(false); });
@@ -722,7 +760,8 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input,textarea') || document.querySelector('.modal.show')) return;   // Ctrl+A(전체 선택) 등은 건드리지 않음
   if (mode === 'todo' && sel?.k === 'find') {
     const k = e.code;   // e.key 는 한글 입력 상태에서 'ㅁ' · 'Process' 라 글쇠 위치로 판단
-    if (k === 'KeyA' || k === 'KeyH') { if (!e.repeat) decide(sel.id, k === 'KeyA' ? 'approved' : 'held'); }   // 꾹 눌러 여러 건이 넘어가지 않게
+    if (k === 'KeyA' || k === 'KeyH') { const f = D.finds.find(x => x.id === sel.id);   // 버튼이 보이는 건(확인 필요 · 보류)에서만
+      if (!e.repeat && f && LIVE.includes(f.status) && !isRef(f)) decide(sel.id, k === 'KeyA' ? 'approved' : 'held'); }   // 꾹 눌러 여러 건이 넘어가지 않게
     else if (k === 'ArrowDown' || k === 'KeyJ') { e.preventDefault(); stepTodo(1); } else if (k === 'ArrowUp' || k === 'KeyK') { e.preventDefault(); stepTodo(-1); }
   }
 });
@@ -734,7 +773,7 @@ function route(first) {
   const blank = html => { sel = obj = null; objTok++; $('mid').innerHTML = `<div class="empty">${html}</div>`; markSel(); renderRight(); };
   navLock = true;   // 주소에서 온 선택은 주소를 다시 쓰지 않음
   if (first && one) $('q').value = one;   // 링크로 들어와도 왼쪽 목록에 그 번호가 보이게
-  if (f) stFilt = f.status;
+  if (f) stFilt = tabOf(f);
   if (first || m !== mode) { mode = m; lfilt = 'all'; renderLeft(); } else if (f) { renderLeftHead(); renderTodo(); }
   if (one) openObj(m, one);
   else if (m !== 'todo') blank('왼쪽 목록에서 하나를 고르면<br>입고 → 조립 → 출하 → RMA 이력이 여기에 나와요');
