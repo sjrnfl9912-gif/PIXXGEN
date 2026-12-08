@@ -236,7 +236,7 @@ function toast(m, bad) { const t = $('toast'); t.textContent = m; t.className = 
 const AGENTS = {
   공정: { icon: '🧩', src: '자재 출고 → 크린룸 → 조립 폴더 → 1·2차 검사대기 → 출하완료 · 조립관리대장' },
   자재: { icon: '📦', src: 'ecount 불출 · 입고 · 재고 · 품목 마스터' },
-  판독: { icon: '▦', src: 'Dark Inspector 판독 결과 ↔ TFT' },
+  판독: { icon: '▦', src: 'Dark Inspector 가 TFT 폴더 이름에 남긴 확인 필요 표시 · 크린룸 폴더' },
   PCB: { icon: '🔴', src: 'PCB 불량 등록 · 창고 이관 · 연구소 주간 보고' },
   시스템: { icon: '⚙', src: '매일 자동 작업 · DB 쓰기량' },
 };
@@ -246,6 +246,7 @@ const RULE = {
   ship_no_ledger: '출하됐는데 대장 없음', ledger_no_issue: '자재 출고 이력 없음', ledger_blank: '대장 빈 칸', part_dup: '부품 S/N 중복', folder_issue: '출하 폴더 이름',
   mat_code_alert: '바뀐 품목 코드', mat_voucher_diff: '전표 불일치', mat_erp_fail: 'ERP 저장 실패', mat_stock_risk: '재고 위험',
   pcb_not_moved: 'PCB 창고 미이관', pcb_report_fail: '연구소 보고 발송 실패',
+  dark_recheck: '다크 재확인 대기', dark_moved_on: '다크 표시 붙은 채 다음 공정',
   sys_job_fail: '자동 작업 실패', sys_job_missing: '자동 작업 안 돎', sys_ai_warn: 'AI 점검 확인', sys_db_io: 'DB 쓰기 급증', stale_wip: '완료 후 출하 흔적 없음',
 };
 const rname = r => RULE[r] || r;
@@ -482,7 +483,7 @@ function renderRight() {
 const METRIC = {
   공정: m => `조립 폴더 ${m['조립 폴더'] ?? '-'} · 1차 ${m['1차 검사 대기'] ?? '-'} · 2차 ${m['2차 검사 대기'] ?? '-'}`,
   자재: m => `코드 경고 ${m['코드 경고'] ?? '-'} · 전표 불일치 ${m['전표 불일치'] ?? '-'} · ERP 오늘 ${m['ERP 오늘 저장'] ?? '-'}`,
-  판독: () => '판독 결과 ↔ TFT 연결 준비 중',
+  판독: m => m['다크 찍은 폴더'] == null ? '판독 결과 ↔ TFT 연결 준비 중' : `다크 찍은 폴더 ${m['다크 찍은 폴더']} · 확인 필요 표시 ${m['확인 필요 표시'] ?? '-'}`,
   PCB: m => `이번 주 등록 ${m['이번 주 등록'] ?? '-'} · 미이관 ${m['미이관'] ?? '-'}`,
   시스템: m => { const r = Object.values(m['오늘 실행'] || {}), n = v => r.filter(x => x === v).length, bad = r.length - n('성공') - n('없음');
     return `오늘 자동 작업 성공 ${n('성공')}${n('없음') ? ` · 아직 ${n('없음')}` : ''}${bad ? ` · 실패 ${bad}` : ''} · DB 쓰기 ${m['DB 쓰기 MB'] ?? '-'}MB`; },
