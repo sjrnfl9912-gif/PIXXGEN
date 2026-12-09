@@ -7,6 +7,7 @@ import { getSupabase, TEAM_EMAIL } from '../config.js?v=20261002';
 import { state } from '../state.js';
 import { toast, customConfirm } from './ui.js';
 import { backToViewer } from './viewgate.js';
+import { getWho, setWho } from './editlog.js';
 
 const isEditor = session => session?.user?.email === TEAM_EMAIL;
 
@@ -40,8 +41,10 @@ function openPwModal() {
   const err = document.getElementById('editPwErr');
   if (!bg || !inp) return;
   inp.value = ''; err.textContent = '';
+  const who = document.getElementById('editPwWho');
+  if (who) who.value = getWho();   // 지난번 이름 — 다른 사람이면 여기서 고침
   bg.classList.add('show');
-  setTimeout(() => inp.focus(), 30);
+  setTimeout(() => (who && !who.value ? who : inp).focus(), 30);
 }
 function closePwModal() { document.getElementById('editPwBg')?.classList.remove('show'); }
 
@@ -50,7 +53,9 @@ async function submitPw() {
   const err = document.getElementById('editPwErr');
   const btn = document.getElementById('editPwOk');
   const pw = inp.value;
-  if (!pw) { err.textContent = '비밀번호를 입력하세요'; return; }
+  const whoInp = document.getElementById('editPwWho'), who = whoInp ? whoInp.value.trim() : getWho();
+  if (!who) { err.textContent = '이름을 입력하세요 — 누가 고쳤는지 변경 기록에 남아요'; whoInp?.focus(); return; }
+  if (!pw) { err.textContent = '비밀번호를 입력하세요'; inp.focus(); return; }
   const sb = getSupabase(); if (!sb) { err.textContent = 'DB 연결 실패'; return; }
   btn.disabled = true; err.textContent = '';
   const { error } = await sb.auth.signInWithPassword({ email: TEAM_EMAIL, password: pw });
@@ -60,6 +65,7 @@ async function submitPw() {
     inp.select();
     return;
   }
+  setWho(who);
   state.editMode = true; applyUi(); closePwModal();
   toast('편집 모드 ON — 다 쓰면 스위치를 꺼주세요', 'ok');
 }
@@ -84,11 +90,11 @@ export async function initEditMode() {
   document.getElementById('editModeSw')?.addEventListener('click', () => { state.editMode ? turnOff() : openPwModal(); });
   document.getElementById('editPwOk')?.addEventListener('click', submitPw);
   document.getElementById('editPwCancel')?.addEventListener('click', closePwModal);
-  document.getElementById('editPwInput')?.addEventListener('keydown', e => {
+  ['editPwWho', 'editPwInput'].forEach(id => document.getElementById(id)?.addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); submitPw(); }
     if (e.key === 'Escape') closePwModal();
     e.stopPropagation();   // 그리드 단축키로 새지 않게
-  });
+  }));
   document.getElementById('editPwBg')?.addEventListener('click', e => { if (e.target.id === 'editPwBg') closePwModal(); });
   if (!sb) return;
   // 스위치를 끄지 않고 닫았으면 세션이 남아 있음 → 편집 모드로 복귀

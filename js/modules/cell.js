@@ -6,6 +6,7 @@
 // ═══════════════════════════════════════
 import { state } from '../state.js';
 import { normField } from './date.js';
+import { elogCls } from '../services/editlog.js';
 
 export function escAttr(v) {
   if (v == null) return '';
@@ -41,7 +42,7 @@ export function hlText(v, q) {
 // 편집 가능 데이터 셀 HTML (input 없음). 표시 텍스트 = data-v = 원본값. q: 검색어(소문자) 있으면 일치 부분 표시
 export function cellHtml(id, t, f, v, extraCls, q) {
   const s = escAttr(v);
-  return '<td class="cw' + (extraCls ? ' ' + extraCls : '') + '" data-id="' + escAttr(id)
+  return '<td class="cw' + (extraCls ? ' ' + extraCls : '') + elogCls(t, id, f) + '" data-id="' + escAttr(id)
     + '" data-t="' + t + '" data-f="' + f + '" data-v="' + s + '">' + (q ? hlText(v, q) : s) + '</td>';
 }
 

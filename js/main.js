@@ -24,6 +24,7 @@ import { jumpToEnd } from './modules/lazy.js';
 import { initEditMode, requireEdit } from './services/editmode.js';
 import { ensureViewAccess } from './services/viewgate.js';
 import { initRunLog } from './services/runlog.js';
+import { initEditLog } from './services/editlog.js';
 import { initPCB, renderPCB } from './modules/pcb.js';
 
 // ═══ ROW OPERATIONS ═══
@@ -403,7 +404,8 @@ async function init() {
   await ensureViewAccess();
   initEditMode();
   initRunLog();
-  initPCB();   // 출하 데이터 로드와 별개로 진행 (기다리지 않음)
+  initEditLog(renderAll);
+  initPCB();  // 출하 데이터 로드와 별개로 진행 (기다리지 않음)
 
   // ═══ LOAD DATA ═══
   // Try cache first for instant display

@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/table.css?v=20261112b">
   <link rel="stylesheet" href="css/modals.css?v=20261112b">
   <link rel="stylesheet" href="css/kpi.css?v=20261105a">
-  <link rel="stylesheet" href="css/editmode.css?v=20261019c">
+  <link rel="stylesheet" href="css/editmode.css?v=20261209a">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/pcb.css?v=20261127a">
 
@@ -32,11 +32,12 @@
       <nav class="appnav"><a class="on" href="./">📦 출하 관리</a><a href="agent.html">🤖 제조 에이전트</a></nav>
       <div class="top-right">
         <div class="sync"><div class="sync-dot"></div><span class="btn-hide-m">동기화 중</span></div>
+        <button class="runlog-btn" id="editLogBtn" title="누가 무엇을 고쳤는지">🕘<span class="btn-hide-m"> 변경 기록</span></button>
         <button class="runlog-btn" id="runLogBtn" data-st="idle" title="실행 기록"><span class="rl-dot"></span>📋<span class="btn-hide-m"> 실행 기록</span></button>
         <button class="em-switch" id="editModeSw" role="switch" aria-checked="false" title="편집 모드 켜기/끄기"><span id="editModeLbl">보기 모드</span><span class="em-track"></span></button>
       </div>
     </div>
-    <div class="em-band">✏️ 편집 모드 — 수정한 내용은 💾 저장을 눌러야 DB에 반영돼요. 다 쓰면 상단 스위치를 꺼주세요.</div>
+    <div class="em-band">✏️ 편집 모드 — 수정한 내용은 💾 저장을 눌러야 DB에 반영돼요. 다 쓰면 상단 스위치를 꺼주세요.<button class="em-who" id="emWho" title="변경 기록에 남는 이름 — 눌러서 바꾸기"></button></div>
 
     <div class="tabs">
       <div class="tab on" data-tab="ship">검사포장 출하이력<span class="cnt" id="cnt1">0</span></div>
@@ -217,6 +218,7 @@
     <div class="ctx-i red" data-action="delrow">🗑 행 삭제<kbd>Ctrl+-</kbd></div>
     <div class="ctx-s" id="ctxPcbSep"></div>
     <div class="ctx-i" data-action="pcbdefect" id="ctxPcb">🔴 이 제품 PCB 불량 등록</div>
+    <div class="ctx-i" data-action="rowlog" id="ctxRowLog">🕘 이 줄 변경 기록</div>
   </div>
 
   <!-- Modal -->
@@ -234,12 +236,32 @@
   <div class="em-bg" id="editPwBg">
     <div class="em-modal">
       <h3>✏️ 편집 모드 켜기</h3>
-      <p>팀 공용 비밀번호를 입력하세요. 켜는 동안 상단이 주황색으로 바뀌어요.<br>공용 PC라면 다 쓰고 꼭 스위치를 꺼주세요.</p>
+      <p>이름과 팀 공용 비밀번호를 입력하세요. 누가 무엇을 고쳤는지 🕘 변경 기록에 남아요.<br>공용 PC라면 다 쓰고 꼭 스위치를 꺼주세요.</p>
+      <input type="text" id="editPwWho" placeholder="이름 (변경 기록에 남아요)" autocomplete="off" maxlength="20" style="margin-bottom:6px">
       <input type="password" id="editPwInput" placeholder="비밀번호" autocomplete="current-password">
       <div class="em-err" id="editPwErr"></div>
       <div class="em-row"><button class="btn" id="editPwCancel">취소</button><button class="btn em-ok" id="editPwOk">편집 모드 켜기</button></div>
     </div>
   </div>
+
+  <!-- 변경 기록에 남길 이름 (이름 없이 편집 모드가 켜져 있던 PC · 이름 바꾸기) -->
+  <div class="em-bg" id="editWhoBg">
+    <div class="em-modal">
+      <h3>🕘 변경 기록에 남길 이름</h3>
+      <p>저장하면 누가 어느 칸을 고쳤는지 기록에 남아요. 이 PC에 기억해 두고, 위쪽 주황 줄에서 언제든 바꿀 수 있어요.</p>
+      <input type="text" id="editWhoInput" placeholder="이름" autocomplete="off" maxlength="20">
+      <div class="em-row"><button class="btn" id="editWhoCancel">취소</button><button class="btn em-ok" id="editWhoOk">확인</button></div>
+    </div>
+  </div>
+
+  <!-- 변경 기록 서랍 + 칸 위 말풍선 -->
+  <div class="rl-drawer" id="editLogDrawer">
+    <div class="rl-h"><h3>🕘 변경 기록</h3><button class="rl-x" id="editLogClose" title="닫기">&times;</button></div>
+    <p class="rl-sub">누가 · 언제 · 어느 칸을 무엇에서 무엇으로 바꿨는지 (최근 7일). 표의 주황 모서리 = 최근 3일 안에 바뀐 칸. 번호를 누르면 그 줄 기록만 봅니다.</p>
+    <div class="el-chips" id="editLogChips"></div>
+    <div id="editLogBody"><p class="rl-note">불러오는 중...</p></div>
+  </div>
+  <div class="el-pop" id="elogPop"></div>
 
   <!-- 자동 실행 기록 서랍 -->
   <div class="rl-drawer" id="runLogDrawer">
@@ -557,8 +579,11 @@
           <div class="cl-entry">
             <div class="cl-date">2026-12-09</div>
             <ul class="cl-list">
+              <li><b>🕘 변경 기록</b> — 누가 · 언제 · 어느 칸을 무엇에서 무엇으로 고쳤는지 남습니다. 편집 모드를 켤 때 이름을 같이 넣고(그 PC에 기억, 주황 줄의 「기록 이름」을 눌러 바꿈), 💾 저장할 때 고친 칸 · 추가한 줄 · 지운 줄이 기록됩니다. 위쪽 <b>🕘 변경 기록</b>을 누르면 최근 7일 기록이 시간순으로 나오고 사람별로 걸러 볼 수 있습니다. 검사포장 · 생산관리대장 표에서는 최근 3일 안에 바뀐 칸에 주황 모서리가 붙고, 마우스를 올리면 누가 언제 어떻게 바꿨는지 보입니다. 줄에서 오른쪽 클릭 → 「이 줄 변경 기록」으로 그 줄의 기록 전체를 볼 수 있습니다. 조립 도우미에서 쓴 내용도 같은 기록에 「조립 도우미」로 남습니다(조립 도우미 1.6.5부터).</li>
+              <li><b>🖱 오른쪽 클릭 메뉴 고침</b> — 표에서 오른쪽 클릭으로 연 메뉴의 항목(복사 · 붙여넣기 · 행 삭제 · PCB 불량 등록)을 눌러도 반응이 없던 문제를 고쳤습니다.</li>
               <li><b>🤖 제조 에이전트: 화면 다듬기</b> — 연한 회색 글씨를 더 진하게 해 작은 글씨도 잘 읽힙니다. 긴 제목 · 초안이 낱말 중간에서 끊기지 않습니다. TFT · 제품 번호는 진짜 링크라 Ctrl+클릭으로 새 탭에 열 수 있습니다. Tab 으로 옮겨 다닐 때 지금 위치가 파란 테두리로 보이고, 에이전트 줄 · 걸린 건 줄도 Enter 로 누를 수 있습니다. 보류한 건의 버튼은 「보류 중」으로 보입니다.</li>
               <li><b>🌙 제조 에이전트: 어두운 화면</b> — 오른쪽 위 🌙 버튼으로 어두운 화면과 밝은 화면을 바꿀 수 있습니다. 고른 화면은 그 PC 브라우저에 기억됩니다. (출하 관리 화면은 그대로 밝은 화면입니다.)</li>
+              <li><b>🤖 제조 에이전트: 서버 부담 줄이기</b> — 화면을 켜 두기만 해도 서버에 실시간 연결이 계속 잡혀 있던 것을, 필요한 때만 확인하는 방식으로 바꿨습니다. 실행 중 · 17:30 앞뒤 · 「지금 실행」을 누른 직후에는 3초마다, 평소에는 1분마다 확인합니다. 다른 PC에서 시작한 실행은 최대 1분 늦게 보이기 시작합니다.</li>
             </ul>
           </div>
 
@@ -619,6 +644,7 @@
           <div class="cl-entry">
             <div class="cl-date">2026-11-12</div>
             <ul class="cl-list">
+              <li><b>💾 저장 시 고친 칸만 반영</b> — 저장하면 내가 고친 칸만 DB에 보냅니다. 예전에는 줄 전체를 다시 써서, 내가 그 줄을 고치는 사이 다른 사람이나 조립 도우미가 채운 칸(CPU·버전 등)이 옛 값으로 덮어써질 수 있었습니다. 고치는 중인 줄에 다른 곳에서 바뀐 칸도 이제 화면에 바로 들어옵니다(내가 고친 칸은 그대로 유지).</li>
               <li><b>↕ 열 제목 정렬·필터</b> — 생산관리대장·검사포장 출하이력·통합취합본·TFT 매칭 표의 열 제목 옆 ▾를 누르면 오름/내림차순 정렬(생산번호 26K99 → 26K100처럼 숫자 크기대로)과 값 골라 보기(엑셀 자동 필터처럼 체크·검색)를 할 수 있습니다. 정렬 중인 열은 ▲/▼, 필터 중인 열은 노란색으로 표시됩니다. 새로고침하면 처음 상태로 돌아갑니다.</li>
               <li><b>📂 폴더명 TFT 자동 보정 알림</b> — 출하 폴더 바깥 이름의 TFT가 안쪽 원본 폴더(장비가 만든 이름)와 달라 원본으로 자동 연결한 건을 TFT 매칭 탭 「⚠ 폴더 오류」에 「폴더명 TFT 자동 보정」으로 보여줍니다(바깥 값 → 원본 값). 「전체 복사」 카톡 문구에도 들어가 검사포장 담당자가 실물 확인 후 폴더명을 고치면 목록에서 사라집니다.</li>
               <li><b>⚡ TFT 매칭 동기화 속도</b> — 출하 폴더 스캔이 5~17분에서 1분 안쪽으로 빨라졌습니다. 이미 실행 중일 때 다시 누르면 「이미 실행 중」 안내 후 바로 닫힙니다.</li>
@@ -850,6 +876,6 @@
   <button class="fab-bottom" id="fabBottom" title="맨 아래로">⬇</button>
 
   <!-- Scripts -->
-  <script type="module" src="js/main.js?v=20261202e"></script>
+  <script type="module" src="js/main.js?v=20261209a"></script>
 </body>
 </html>

@@ -720,18 +720,33 @@ function replay() {
 async function loadLastRun() {
   const { data, error } = await sb.from('agent_event').select('*').order('id', { ascending: false }).limit(300);
   if (error || !data?.length) return null;
-  const rid = data[0].run_id; return data.filter(x => x.run_id === rid).reverse();
+  lastEvId = data[0].id; const rid = data[0].run_id; return data.filter(x => x.run_id === rid).reverse();
 }
+// 실시간 구독 대신 주기 조회 — 구독이 하나라도 있으면 서버가 복제 접속을 계속 돌려서, 메모리가 작은 서버의 디스크 읽기가 몇 배로 늘어남 (2026-12-09 확인)
+//  평소 1분마다 · 실행 중 / 17:30 앞뒤 / 「지금 실행」 누른 직후에는 3초마다 · 탭이 가려져 있으면 쉼
+let lastEvId = 0, lastEvAt = 0, fastUntil = 0, pollTimer = null;
+const nearRun = () => { const n = new Date(), m = n.getHours() * 60 + n.getMinutes(); return m >= 17 * 60 + 28 && m <= 17 * 60 + 45; };
+const pollGap = () => (liveOn && Date.now() - lastEvAt < 300000) || fastUntil > Date.now() || nearRun() ? 3000 : 60000;   // 실행이 도중에 죽어도 5분 뒤에는 1분 간격으로 돌아감
+function onLive(e) {
+  const old = Date.now() - new Date(e.at) > 120000;   // 탭을 가려 둔 사이 끝난 실행 — 서랍 · 알림 없이 결과만 바꿈
+  if (e.run_id !== liveRunId) { liveRunId = e.run_id; liveOn = true; speed = 1; lastEvents = []; resetLive(e); $('streamTitle').textContent = '● 지금 실행 중'; renderRunInfo(); if (!document.hidden && !old) drawer(true); }
+  lastEvents.push(e); onEvent(e);
+  if (e.step === 'done' || e.step === 'error') { liveOn = false; setTimeout(async () => { await load(); renderAll(); showStatic(lastEvents); if (mode === 'todo' && !sel) { const f = todoList()[0]; if (f) openFind(f.id); } if (!old) toast(e.step === 'done' ? '✓ 실행 끝 — 새 결과로 바꿨어요' : '실행 오류 — 로그를 확인하세요', e.step !== 'done'); }, old ? 0 : 1800); }
+}
+async function pollLive() {
+  clearTimeout(pollTimer);
+  if (!document.hidden) {
+    const { data } = await sb.from('agent_event').select('*').gt('id', lastEvId).order('id').limit(300);
+    if (data?.length) { lastEvAt = Date.now(); data.forEach(e => { lastEvId = e.id; onLive(e); }); }
+  }
+  pollTimer = setTimeout(pollLive, pollGap());
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pollLive(); });
 async function initLive() {
   buildTl();
   lastEvents = await loadLastRun();
   if (lastEvents) showStatic(lastEvents); else { badge('idle', '실행 기록 대기'); renderRunInfo(); $('stream').innerHTML = '<div><span class="t">--:--:--</span> 17:30 실행부터 여기에 실시간으로 흘러요</div>'; }
-  sb.channel('agent-live').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'agent_event' }, async p => {
-    const e = p.new;
-    if (e.run_id !== liveRunId) { liveRunId = e.run_id; liveOn = true; speed = 1; lastEvents = []; resetLive(e); $('streamTitle').textContent = '● 지금 실행 중'; renderRunInfo(); if (!document.hidden) drawer(true); }
-    lastEvents.push(e); onEvent(e);
-    if (e.step === 'done' || e.step === 'error') { liveOn = false; setTimeout(async () => { await load(); renderAll(); showStatic(lastEvents); if (mode === 'todo' && !sel) { const f = todoList()[0]; if (f) openFind(f.id); } toast(e.step === 'done' ? '✓ 실행 끝 — 새 결과로 바꿨어요' : '실행 오류 — 로그를 확인하세요', e.step !== 'done'); }, 1800); }
-  }).subscribe();
+  pollTimer = setTimeout(pollLive, pollGap());
 }
 $('replayBtn').onclick = replay;
 document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('on', x === b)); });
@@ -742,7 +757,7 @@ function nextRun() { const n = new Date(), t = new Date(n); t.setHours(17, 30, 0
 function renderRunInfo() {
   const host = lastEvents?.[0]?.data?.host || '실행 PC';
   $('runInfo').innerHTML = liveOn ? '<b>● 지금 실행 중</b> — 아래 로그가 실시간으로 흘러요. 끝나면 왼쪽 목록이 새 결과로 바뀝니다.'
-    : `다음 자동 실행 <b>${nextRun()}</b><br><span class="ex">「▶ 지금 실행」은 ${esc(host)}에서 누르면 바로 돌아요 (다른 PC는 그 PC에 실행 연결이 없어 안 돌아요). 실행 중에는 다른 PC 화면에도 실시간으로 보여요.</span>`;
+    : `다음 자동 실행 <b>${nextRun()}</b><br><span class="ex">「▶ 지금 실행」은 ${esc(host)}에서 누르면 바로 돌아요 (다른 PC는 그 PC에 실행 연결이 없어 안 돌아요). 실행 중에는 다른 PC 화면에도 1분 안에 보이기 시작해요.</span>`;
 }
 setInterval(() => { if (!liveOn) renderRunInfo(); }, 60000);
 document.addEventListener('click', e => {
@@ -750,6 +765,7 @@ document.addEventListener('click', e => {
   if (liveOn) { e.preventDefault(); drawer(true); toast('이미 실행 중이에요', true); return; }
   replayTimers.forEach(clearTimeout); replayTimers = [];
   drawer(true); badge('run', '실행 요청 보냄…'); const ask = ++runAsk, rid = liveRunId;
+  fastUntil = Date.now() + 40000; pollLive();   // 시작을 바로 잡도록 40초 동안 3초마다
   setTimeout(() => { if (ask === runAsk && !liveOn && liveRunId === rid) { if (lastEvents) showStatic(lastEvents); else badge('idle', '대기');
     toast('실행이 시작되지 않았어요 — 실행 PC에서 눌러야 돌아가요', true); } }, 30000);
 });

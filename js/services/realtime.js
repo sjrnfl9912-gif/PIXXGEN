@@ -28,9 +28,14 @@ function rtHandle(arr, table, p) {
   if (p.eventType === 'INSERT') {
     if (!arr.find(r => r._id === p.new.id)) { p.new._id = p.new.id; arr.push(p.new); }
   } else if (p.eventType === 'UPDATE') {
-    // 로컬에서 수정 중인 행이면 realtime 업데이트 무시 (로컬 변경 보호)
-    if (dirtyIds.has(p.new.id)) return;
     const i = arr.findIndex(r => r._id === p.new.id);
+    // 로컬에서 수정 중인 행: 내가 고친 칸만 지키고 나머지 칸(다른 사람·조립 도우미가 채운 값)은 받아들임
+    if (dirtyIds.has(p.new.id)) {
+      const mine = (state.dirty.updates[table + ':' + p.new.id] || {}).fields || {};
+      if (i >= 0) Object.keys(p.new).forEach(k => { if (k !== 'id' && !(k in mine)) arr[i][k] = p.new[k]; });
+      markDupDirty();
+      return;
+    }
     if (i >= 0) { p.new._id = p.new.id; arr[i] = p.new; }
   } else if (p.eventType === 'DELETE') {
     // 로컬에서 삭제 예정인 행이면 무시

@@ -142,7 +142,8 @@ let rowDrag = null, colDrag = null;
 
 export function init() {
   document.addEventListener('mousedown', e => {
-    const ctx = document.getElementById('ctx'); if (ctx) ctx.classList.remove('show');
+    // 메뉴 항목을 누르는 중에는 닫지 않음 — 여기서 닫으면 항목의 click 이 안 일어남
+    const ctx = document.getElementById('ctx'); if (ctx && !e.target.closest('.ctx')) ctx.classList.remove('show');
     const td = e.target.closest('td');
     if (!td || !td.closest('table.g tbody')) return;
     if (e.target.classList.contains('fh')) return;

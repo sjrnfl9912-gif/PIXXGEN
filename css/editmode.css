@@ -199,3 +199,58 @@ body:not(.edit-mode) td .fh { display: none; }
   .top-right { gap: 8px; }
   .em-band { padding: 5px 10px; }
 }
+
+/* ── 변경 기록: 서랍 · 최근 바뀐 칸 표시 · 말풍선 ── */
+#b1 td.elog:not(.sel):not(.sel-r), #b2 td.elog:not(.sel):not(.sel-r) { background-color: #fffbea; }
+td.elog::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: 4px solid transparent;
+  border-top-color: #d97706;
+  border-right-color: #d97706;
+  pointer-events: none;
+}
+
+.el-pop {
+  position: fixed;
+  z-index: 260;
+  display: none;
+  max-width: 320px;
+  background: #111827;
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 12px;
+  line-height: 1.6;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  word-break: break-all;
+}
+.el-pop.show { display: block; }
+.el-pop small { display: block; color: #9ca3af; font-size: 11px; }
+.el-old { color: var(--ts); text-decoration: line-through; }
+.el-pop .el-old { color: #9ca3af; }
+
+.el-who i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.el-via, .el-tb, .el-bd { display: inline-block; border-radius: 5px; padding: 0 6px; font-size: 11px; font-weight: 600; }
+.el-via { background: #f1f5f9; color: #475569; }
+.el-pop .el-via { background: #374151; color: #d1d5db; }
+.el-tb { background: var(--pl); color: var(--pr); }
+.el-bd.add { background: #dcfce7; color: #15803d; }
+.el-bd.del { background: #fee2e2; color: #b91c1c; }
+
+.el-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 4px; }
+.el-chips button { border: 1px solid var(--bd); background: var(--sf); border-radius: 99px; padding: 3px 11px; font-size: 12px; font-family: inherit; cursor: pointer; }
+.el-chips button.on { background: var(--tx); color: #fff; border-color: var(--tx); }
+.el-day { font-size: 11.5px; color: var(--ts); font-weight: 700; margin: 14px 0 4px; }
+.el-it { display: grid; grid-template-columns: 40px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid #eef0f4; font-size: 12.5px; }
+.el-t { color: var(--ts); font-size: 11.5px; padding-top: 1px; }
+.el-sn { font-family: Consolas, monospace; font-weight: 700; cursor: pointer; }
+.el-sn:hover { text-decoration: underline; }
+.el-ch { margin-top: 2px; line-height: 1.55; word-break: break-all; }
+.el-f { color: var(--ts); }
+
+.em-who { margin-left: 10px; border: 1px solid #fcd34d; background: #fff; color: #92400e; border-radius: 99px; padding: 1px 10px; font-size: 11px; font-family: inherit; cursor: pointer; }
+.em-who:hover { background: #fef3c7; }
