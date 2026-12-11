@@ -88,7 +88,7 @@ function renderHome(wrap) {
 
 // 수리대기 창고 이관(moved_at, 17번 SQL) → 수리 완료 · 재입고(restocked_at, 28번 SQL). 칩: rs 재입고 / yes 이관 완료 / no 미이관
 const mvKind = r => (r.restocked_at ? 'rs' : r.moved_at ? 'yes' : 'no');
-const mvTag = r => (r.restocked_at ? `<span class="pcb-mv rs">✅ 재입고 ${esc(String(r.restocked_at).slice(5))}</span>` : r.moved_at ? `<span class="pcb-mv">📦 수리대기 이관 ${esc(String(r.moved_at).slice(5))}</span>` : '<span class="pcb-mv no">미이관</span>');
+const mvTag = r => (r.restocked_at ? `<span class="pcb-mv restock">✅ 재입고 ${esc(String(r.restocked_at).slice(5))}</span>` : r.moved_at ? `<span class="pcb-mv">📦 수리대기 이관 ${esc(String(r.moved_at).slice(5))}</span>` : '<span class="pcb-mv no">미이관</span>');
 
 function renderFeed() {
   const rs = search().slice(0, 300);
