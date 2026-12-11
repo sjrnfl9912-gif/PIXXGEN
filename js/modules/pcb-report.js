@@ -74,9 +74,14 @@ export function buildReportEmail(p, s, opt) {
     if (!ph.length) return `<span style="color:${C.ts}">-</span>`;
     if (s.photo === 'link') return `<a href="${url(r.label)}" style="color:${C.pr};font-size:12px">사진 보기</a>`;
     if (s.photo === 'attach') return `<span style="font-size:12px;color:${C.ts}">첨부 ${ph.length}장</span>`;
-    return `<a href="${url(r.label)}"><img src="${esc(opt.photoSrc(r, ph[0]))}" width="72" height="54" alt="불량 사진" style="display:block;width:72px;height:54px;object-fit:cover;border:1px solid ${C.bd};border-radius:4px"></a>`;
+    return `<a href="https://drive.google.com/file/d/${encodeURIComponent(ph[0].id)}/view" target="_blank" rel="noopener"><img src="${esc(opt.photoSrc(r, ph[0]))}" width="72" height="54" alt="불량 사진" style="display:block;width:72px;height:54px;object-fit:cover;border:1px solid ${C.bd};border-radius:4px"></a>`;
   };
   const total = p.rows.length;
+  // 수리대기 창고 이관일(moved_at) — 화면 목록의 창고 칸과 같은 표시
+  const moved = p.rows.filter(r => r.moved_at).length;
+  const mv = r => r.moved_at
+    ? `<span style="display:inline-block;font-size:11px;font-weight:bold;padding:2px 7px;border-radius:10px;background:#e0f2fe;color:#075985">📦 수리대기 이관 ${esc(String(r.moved_at).slice(5))}</span>`
+    : `<span style="font-size:11px;color:${C.ts}">미이관</span>`;
   const cell = (label, n, strong) => `<td align="center" style="padding:14px 8px;border-left:1px solid ${C.bd}">
       <div style="font-size:12px;color:${C.ts}">${label}</div><div style="font-size:${strong ? 30 : 22}px;font-weight:bold;color:${strong && n ? C.er : C.tx};font-family:Consolas,monospace">${n}<span style="font-size:13px;font-weight:normal;color:${C.ts}"> 건</span></div></td>`;
   const attachCount = s.photo === 'attach' ? p.rows.reduce((a, r) => a + (r.photos || []).length, 0) : 0;
@@ -93,12 +98,13 @@ export function buildReportEmail(p, s, opt) {
       ${cell('총 불량', total, true)}
       ${p.byCat.map(c => cell(esc(c.name), c.count)).join('')}
     </tr></table></td></tr>
-  <tr><td style="padding:18px 24px 6px;font-size:13px;font-weight:bold;color:${C.tx}">불량 상세 (${total}건)</td></tr>
+  <tr><td style="padding:18px 24px 6px;font-size:13px;font-weight:bold;color:${C.tx}">불량 상세 (${total}건)${total ? `<span style="font-weight:normal;font-size:12px;color:${C.ts}"> · 수리대기 창고 이관 ${moved}건${total - moved ? ` · <span style="color:${C.er}">미이관 ${total - moved}건</span>` : ''}</span>` : ''}</td></tr>
   <tr><td style="padding:0 24px">${total ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-    <tr>${th('No', 'width:28px')}${th('라벨 번호')}${th('발견일')}${th('구분')}${th('불량 내용')}${th('사진')}</tr>
+    <tr>${th('No', 'width:28px')}${th('라벨 번호')}${th('발견일')}${th('구분 · 불량 내용')}${th('창고')}${th('사진', 'white-space:nowrap')}</tr>
     ${p.rows.map((r, i) => `<tr>${td(i + 1, `color:${C.ts}`)}${td(`<a href="${url(r.label)}" style="color:${C.pr};text-decoration:none;font-family:Consolas,monospace;font-weight:bold">${esc(r.label)}</a>`, 'white-space:nowrap')}
-      ${td(md(toDate(r.found_date)), 'white-space:nowrap')}${td(esc(r.cat), 'white-space:nowrap')}
-      ${td(r.incomplete ? `<span style="color:${C.er}">내용 미입력</span>` : esc((r.symptoms || []).join(', ')) + (r.note ? `<div style="font-size:12px;color:${C.ts}">${esc(r.note)}</div>` : ''))}
+      ${td(md(toDate(r.found_date)), 'white-space:nowrap')}
+      ${td(`${esc(r.cat)} — ` + (r.incomplete ? `<span style="color:${C.er}">내용 미입력</span>` : `<b>${esc((r.symptoms || []).join(', '))}</b>` + (r.note ? `<div style="font-size:12px;color:${C.ts}">${esc(r.note)}</div>` : '')))}
+      ${td(mv(r), 'white-space:nowrap')}
       ${td(photo(r))}</tr>`).join('')}
   </table>` : `<div style="padding:18px;text-align:center;font-size:14px;color:${C.ts};border:1px solid ${C.bd};border-radius:6px">금주 PCB 불량 발생 건은 없습니다.</div>`}</td></tr>
   ${attachCount ? `<tr><td style="padding:8px 24px 0;font-size:12px;color:${C.ts}">📎 불량 사진 ${attachCount}장을 첨부했습니다 (파일명 = 라벨 번호).</td></tr>` : ''}
