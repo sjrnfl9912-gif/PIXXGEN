@@ -42,6 +42,9 @@ export function reportData(rows, s, cats, planned) {
     .sort((a, b) => String(a.found_date).localeCompare(String(b.found_date)) || a.label.localeCompare(b.label));
   return {
     planned, from, to, rows: list, week: weekLabel(from),
+    // 이번 주에 수리 끝나 재입고된 건 (발견일과 무관)
+    restocked: rows.filter(r => r.restocked_at && toDate(r.restocked_at) >= from && toDate(r.restocked_at) < end)
+      .sort((a, b) => a.label.localeCompare(b.label)),
     byCat: cats.map(c => ({ name: c.name, count: list.filter(r => r.cat === c.name).length })),
   };
 }
@@ -79,7 +82,9 @@ export function buildReportEmail(p, s, opt) {
   const total = p.rows.length;
   // 수리대기 창고 이관일(moved_at) — 화면 목록의 창고 칸과 같은 표시
   const moved = p.rows.filter(r => r.moved_at).length;
-  const mv = r => r.moved_at
+  const mv = r => r.restocked_at
+    ? `<span style="display:inline-block;font-size:11px;font-weight:bold;padding:2px 7px;border-radius:10px;background:#dcfce7;color:#166534">✅ 재입고 ${esc(String(r.restocked_at).slice(5))}</span>`
+    : r.moved_at
     ? `<span style="display:inline-block;font-size:11px;font-weight:bold;padding:2px 7px;border-radius:10px;background:#e0f2fe;color:#075985">📦 수리대기 이관 ${esc(String(r.moved_at).slice(5))}</span>`
     : `<span style="font-size:11px;color:${C.ts}">미이관</span>`;
   const cell = (label, n, strong) => `<td align="center" style="padding:14px 8px;border-left:1px solid ${C.bd}">
@@ -108,6 +113,7 @@ export function buildReportEmail(p, s, opt) {
       ${td(photo(r))}</tr>`).join('')}
   </table>` : `<div style="padding:18px;text-align:center;font-size:14px;color:${C.ts};border:1px solid ${C.bd};border-radius:6px">금주 PCB 불량 발생 건은 없습니다.</div>`}</td></tr>
   ${attachCount ? `<tr><td style="padding:8px 24px 0;font-size:12px;color:${C.ts}">📎 불량 사진 ${attachCount}장을 첨부했습니다 (파일명 = 라벨 번호).</td></tr>` : ''}
+  ${(p.restocked || []).length ? `<tr><td style="padding:14px 24px 0;font-size:13px;color:${C.tx}">✅ <b>이번 주 수리 완료 · 재입고 ${p.restocked.length}건</b> <span style="font-size:12px;color:${C.ts}">(${p.restocked.map(r => esc(r.label)).join(', ')})</span></td></tr>` : ''}
   <tr><td style="padding:22px 24px 6px;font-size:14px;line-height:1.8;color:${C.tx}">${para(s.closing)}</td></tr>
   ${String(s.signature || '').trim() ? `<tr><td style="padding:10px 24px 24px;font-size:13px;line-height:1.7;color:${C.tx}"><div style="border-top:1px solid #eef0f4;padding-top:12px">${para(s.signature)}</div></td></tr>` : '<tr><td style="height:14px"></td></tr>'}
   <tr><td style="padding:10px 24px;background:${C.ra};font-size:11px;color:${C.ts};border-top:1px solid ${C.bd}">이 메일은 PIXXGEN 통합 출하 관리 시스템에서 자동 발송되었습니다.</td></tr>

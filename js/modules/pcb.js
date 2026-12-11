@@ -65,7 +65,7 @@ function tag(r) {
 
 function search() {
   const q = P.q.trim().toLowerCase();
-  return P.rows.filter(r => (!P.fCat || r.cat === P.fCat) && (!P.fMv || (P.fMv === 'yes') === !!r.moved_at) &&
+  return P.rows.filter(r => (!P.fCat || r.cat === P.fCat) && (!P.fMv || mvKind(r) === P.fMv) &&
     (!q || [r.label, r.part_sn, r.cat, r.note, ...(r.symptoms || [])].some(v => String(v || '').toLowerCase().includes(q))));
 }
 
@@ -86,8 +86,9 @@ function renderHome(wrap) {
   renderFeed();
 }
 
-// 수리대기 창고 이관 표시 (moved_at, 17번 SQL)
-const mvTag = r => (r.moved_at ? `<span class="pcb-mv">📦 수리대기 이관 ${esc(String(r.moved_at).slice(5))}</span>` : '<span class="pcb-mv no">미이관</span>');
+// 수리대기 창고 이관(moved_at, 17번 SQL) → 수리 완료 · 재입고(restocked_at, 28번 SQL). 칩: rs 재입고 / yes 이관 완료 / no 미이관
+const mvKind = r => (r.restocked_at ? 'rs' : r.moved_at ? 'yes' : 'no');
+const mvTag = r => (r.restocked_at ? `<span class="pcb-mv rs">✅ 재입고 ${esc(String(r.restocked_at).slice(5))}</span>` : r.moved_at ? `<span class="pcb-mv">📦 수리대기 이관 ${esc(String(r.moved_at).slice(5))}</span>` : '<span class="pcb-mv no">미이관</span>');
 
 function renderFeed() {
   const rs = search().slice(0, 300);
@@ -108,14 +109,14 @@ function renderFeed() {
 }
 // 이관 칩 + 선택 막대 (딱지 인쇄 · 이관 완료)
 function renderSelBar() {
-  const n = k => P.rows.filter(r => !k || (k === 'yes') === !!r.moved_at).length;
+  const n = k => P.rows.filter(r => !k || mvKind(r) === k).length;
   const chips = $('pcbMvChips');
-  if (chips) chips.innerHTML = [['', '전체'], ['no', '미이관'], ['yes', '이관 완료']].map(([k, l]) => `<button class="chip ${P.fMv === k ? 'on' : ''}" data-fmv="${k}">${l} ${n(k)}</button>`).join('');
+  if (chips) chips.innerHTML = [['', '전체'], ['no', '미이관'], ['yes', '이관 완료'], ['rs', '재입고']].map(([k, l]) => `<button class="chip ${P.fMv === k ? 'on' : ''}" data-fmv="${k}">${l} ${n(k)}</button>`).join('');
   const bar = $('pcbSelBar'); if (!bar) return;
   const c = P.sel.size;
-  bar.innerHTML = c ? `<b>선택 ${c}건</b><button class="btn btn-pr" data-print>🖨 딱지 인쇄</button><button class="btn" data-memo title="자재불출 창고이동 적요 칸에 붙여넣으면 줄마다 한 건씩 들어갑니다">📋 ERP 적요 복사</button><button class="btn pcb-mvbtn" data-move="1">📦 수리대기 창고 이관 완료</button>
-    <button class="btn" data-move="0">이관 취소</button><button class="btn pcb-clr" data-selclear>선택 해제</button>`
-    : '<span class="pcb-muted">왼쪽 체크로 골라서 딱지 인쇄 · 창고 이관 처리</span>';
+  bar.innerHTML = c ? `<b>선택 ${c}건</b><button class="btn btn-pr" data-print>🖨 딱지 인쇄</button><button class="btn" data-memo title="자재불출 창고이동 적요 칸에 붙여넣으면 줄마다 한 건씩 들어갑니다">📋 ERP 적요 복사</button><button class="btn pcb-mvbtn" data-move="1">📦 수리대기 창고 이관 완료</button><button class="btn pcb-rsbtn" data-restock="1" title="오늘 날짜로 재입고 기록 · 상태를 수리완료로">✅ 수리 완료 · 재입고</button>
+    <button class="btn" data-move="0">이관 취소</button><button class="btn" data-restock="0" title="재입고 기록을 지우고 상태를 수리중으로">재입고 취소</button><button class="btn pcb-clr" data-selclear>선택 해제</button>`
+    : '<span class="pcb-muted">왼쪽 체크로 골라서 딱지 인쇄 · 창고 이관 · 재입고 처리</span>';
 }
 
 // ERP 창고이동 적요 — 한 건 한 줄 「라벨 불량 (메모)」, 라벨 순. 자재불출 이동 화면 적요 칸에 붙이면 줄 수만큼 품목 줄이 생김
@@ -136,6 +137,16 @@ async function setMoved(on) {
   if (error) return toast('저장 실패: ' + error.message + (/moved_at/.test(error.message) ? ' — 17번 SQL 실행 필요' : ''), 'er');
   data.forEach(upsertRow);
   toast(on ? `${data.length}건 수리대기 창고 이관 완료` : `${data.length}건 이관 취소`, 'ok');
+  P.sel.clear(); renderFeed();
+}
+
+// 선택 건 수리 완료 · 재입고(오늘 날짜, 상태 수리완료) / 취소(날짜 지움, 상태 수리중)
+async function setRestocked(on) {
+  if (!requireEdit()) return;
+  const { data, error } = await sb().from('pcb_defects').update({ restocked_at: on ? ymd(new Date()) : null, status: on ? '수리완료' : '수리중' }).in('id', [...P.sel]).select();
+  if (error) return toast('저장 실패: ' + error.message + (/restocked_at/.test(error.message) ? ' — 28번 SQL 실행 필요' : ''), 'er');
+  data.forEach(upsertRow);
+  toast(on ? `${data.length}건 수리 완료 · 재입고` : `${data.length}건 재입고 취소 (수리중)`, 'ok');
   P.sel.clear(); renderFeed();
 }
 
@@ -491,12 +502,13 @@ export async function initPCB() {
 
   v.addEventListener('click', async e => {
     if (e.target.classList.contains('pcb-ck')) return;   // 체크박스는 change에서 — 행 펼치기로 새지 않게
-    const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-memo],[data-move],[data-selclear],[data-open],[data-status],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
+    const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-memo],[data-move],[data-restock],[data-selclear],[data-open],[data-status],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
     if (!t || t.closest('.pcb-exp textarea')) return;
     const d = t.dataset;
     if (d.fmv !== undefined) { P.fMv = d.fmv; return renderFeed(); }
     if (d.print !== undefined) { const rs = P.rows.filter(r => P.sel.has(r.id)); return rs.length && printLabels(rs); }
     if (d.move !== undefined) return setMoved(d.move === '1');
+    if (d.restock !== undefined) return setRestocked(d.restock === '1');
     if (d.memo !== undefined) return copyErpMemo();
     if (d.selclear !== undefined) { P.sel.clear(); return renderFeed(); }
     if (d.sub) { P.sub = d.sub; P.draft = null; return renderPCB(); }
