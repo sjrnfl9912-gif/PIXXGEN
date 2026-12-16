@@ -7,7 +7,7 @@ import { getSupabase } from '../config.js';
 import { state } from '../state.js';
 import { toast, customConfirm } from '../services/ui.js';
 import { requireEdit } from '../services/editmode.js';
-import { DAYS, ymd, md, toDate, weekStart, nextSends, reportData, lastPlanned, emailSubject, buildReportEmail, actionLines, actionLeft, actionNo, actionTitle } from './pcb-report.js';
+import { DAYS, ymd, md, toDate, weekStart, nextSends, reportData, lastPlanned, emailSubject, buildReportEmail, actionRows, actionLines, actionLeft, actionNo, actionTitle } from './pcb-report.js';
 
 const STATUSES = ['등록', '연구소 확인', '수리중', '수리완료', '폐기'];
 const TONE = { '등록': 'new', '연구소 확인': 'check', '수리중': 'fix', '수리완료': 'done', '폐기': 'scrap' };
@@ -84,7 +84,7 @@ function renderHome(wrap) {
         <div class="pcb-hint">버전 · S/N · 불량 내용으로도 찾을 수 있어요</div>
         <div class="pcb-cats" id="pcbCats"></div></div>
       <div class="pcb-mvbar"><div class="pcb-cats" id="pcbMvChips"></div><div class="pcb-selbar" id="pcbSelBar"></div></div>
-      <div class="pcb-card pcb-list"><table><thead><tr><th style="width:30px"><input type="checkbox" class="pcb-ck" data-selall title="보이는 건 모두 선택"></th><th style="width:110px">라벨 번호</th><th>구분 · 불량 내용</th><th style="width:120px">등록</th><th style="width:130px">창고</th><th style="width:90px">상태</th></tr></thead><tbody id="pcbFeed"></tbody></table></div>`;
+      <div class="pcb-card pcb-list"><label class="pcb-lhd"><input type="checkbox" class="pcb-ck" data-selall> 보이는 건 모두 선택</label><div id="pcbFeed"></div></div>`;
     const q = $('pcbQ'); q.value = P.q;
     q.addEventListener('input', () => { P.q = q.value; renderFeed(); });
     q.addEventListener('keydown', e => e.stopPropagation());   // 그리드 단축키로 새지 않게
@@ -97,19 +97,44 @@ function renderHome(wrap) {
 const mvKind = r => (r.restocked_at ? 'rs' : r.moved_at ? 'yes' : 'no');
 const mvTag = r => (r.restocked_at ? `<span class="pcb-mv restock">✅ 재입고 ${esc(String(r.restocked_at).slice(5))}</span>` : r.moved_at ? `<span class="pcb-mv">📦 수리대기 이관 ${esc(String(r.moved_at).slice(5))}</span>` : '<span class="pcb-mv no">미이관</span>');
 
+// 조치 4칸 — 「증상 동일」은 ✓ 로 줄이고 색으로 구분(초록 함 / 빨강 못 함 / 노랑 미입력·값 안 나옴). 전체 문구는 마우스를 올리면 보임
+function actBox(r) {
+  const a = r.actions;
+  if (!a && (r.restocked_at || r.status === '수리완료' || r.status === '폐기')) return '<div class="pcb-muted">조치 기록 없음</div>';   // 이미 끝난 옛 건
+  const short = { mc: `✓ ${a?.mcN || 1}회`, fw: `✓ ${a?.fwV || '최신 버전'}`, sw: `✓ ${a?.swT || '교체'}` };
+  const cells = actionRows(a).map(([name, full], i) => {
+    const k = ['mc', 'fw', 'sw', 'cur'][i], v = a?.[k];
+    const [cls, text] = !full ? ['mi', '미입력'] : v === 'no' ? ['no', `✕ ${full}`] : v === 'na' ? ['na', full] : v === 'none' ? ['mi', full] : ['ok', short[k] || full.replace(' 입력', '')];
+    return `<div class="${cls}" title="${esc(full || '미입력')}"><small>${name}</small><b>${esc(text)}</b></div>`;
+  }).join('');
+  return `<div class="pcb-a4">${cells}</div>${actionNo(a) && a.why ? `<div class="pcb-why">못 한 이유: ${esc(a.why)}</div>` : ''}`;
+}
+
+function rowHtml(r) {
+  const ed = state.editMode, ph = r.photos || [], sym = (r.symptoms || []).join(', '), key = t => t.replace(/[\s./]/g, '');
+  const link = (p, body) => `<a href="https://drive.google.com/file/d/${encodeURIComponent(p.id)}/view" target="_blank" rel="noopener">${body}</a>`;
+  const memo = r.note && key(r.note) !== key(sym) ? `<div class="pcb-memo">${esc(r.note)}</div>` : '';   // 유형과 똑같은 메모는 되풀이하지 않음
+  const more = ph.slice(1).map((p, i) => ` · ${link(p, `사진 ${i + 2}`)}`).join('');
+  const todo = r.incomplete || (actionLeft(r.actions) && !r.restocked_at && r.status !== '수리완료' && r.status !== '폐기');
+  return `<div class="pcb-row ${P.sel.has(r.id) ? 'sel' : ''}"><input type="checkbox" class="pcb-ck" data-sel="${r.id}" aria-label="${esc(r.label)} 선택"${P.sel.has(r.id) ? ' checked' : ''}>
+    ${ph.length ? link(ph[0], `<img src="${thumb(ph[0].id)}" alt="불량 사진" loading="lazy">`) : '<div class="pcb-noph">사진 없음</div>'}
+    <div class="pcb-main"><span class="pcb-lab">${esc(r.label)}</span><b class="pcb-sym">${r.incomplete ? '불량 내용을 아직 안 적었어요' : esc(sym)}</b>${memo}
+      <div class="pcb-meta">${esc(r.cat)} · ${esc(r.part_sn || '-')} · ${esc(String(r.found_date).slice(5))} ${esc(r.reporter || '-')}${more}</div></div>
+    <div class="pcb-actc">${r.incomplete ? '' : actBox(r)}${r.lab_note ? `<div class="pcb-labn"><b>연구소</b> ${esc(r.lab_note)}</div>` : ''}</div>
+    <div class="pcb-end">${mvTag(r)}${ed ? `<div><select data-stid="${r.id}" aria-label="상태">${STATUSES.map(x => `<option${x === r.status ? ' selected' : ''}>${x}</option>`).join('')}</select><button class="btn ${todo ? 'btn-pr' : ''}" data-resume="${r.id}">${r.incomplete ? '내용 적기' : todo ? '조치 적기' : '수정'}</button></div>
+      <button class="pcb-lnk" data-open="${r.id}" aria-expanded="${P.open === r.id}">연구소 메모 · 삭제 ${P.open === r.id ? '▴' : '▾'}</button>` : tag(r)}</div>
+    ${ed && P.open === r.id ? `<div class="pcb-panel"><textarea rows="2" placeholder="연구소 원인 · 조치" data-labnote="${r.id}">${esc(r.lab_note || '')}</textarea><button class="btn" data-savelab="${r.id}">메모 저장</button><button class="btn" data-del="${r.id}">삭제</button></div>` : ''}</div>`;
+}
+
 function renderFeed() {
   const rs = search().slice(0, 300);
   let html = '', wk = '';
   rs.forEach(r => {
     const w = weekStart(toDate(r.found_date)), k = ymd(w);
-    if (k !== wk) { wk = k; html += `<tr class="pcb-wk"><td colspan="6">${w.getMonth() + 1}월 ${w.getDate()}일 주 · ${rs.filter(x => ymd(weekStart(toDate(x.found_date))) === k).length}건</td></tr>`; }
-    const sym = r.incomplete ? '<span class="pcb-muted">불량 내용을 아직 안 적었어요</span>' : `<b>${esc((r.symptoms || []).join(', '))}</b>`;
-    html += `<tr class="pcb-it ${P.open === r.id ? 'open' : ''}" data-open="${r.id}"><td><input type="checkbox" class="pcb-ck" data-sel="${r.id}"${P.sel.has(r.id) ? ' checked' : ''}></td>
-      <td class="pcb-lab">${esc(r.label)}</td><td>${esc(r.cat)} — ${sym}${(r.photos || []).length ? ' 📷' : ''}</td>
-      <td class="pcb-muted">${esc(String(r.found_date).slice(5))} · ${esc(r.reporter || '-')}</td><td>${mvTag(r)}</td><td>${tag(r)}</td></tr>`;
-    if (P.open === r.id) html += `<tr class="pcb-exp"><td colspan="6">${detail(r)}</td></tr>`;
+    if (k !== wk) { wk = k; html += `<div class="pcb-wk">${w.getMonth() + 1}월 ${w.getDate()}일 주 · ${rs.filter(x => ymd(weekStart(toDate(x.found_date))) === k).length}건</div>`; }
+    html += rowHtml(r);
   });
-  $('pcbFeed').innerHTML = html || '<tr><td colspan="6" class="pcb-empty">결과 없음</td></tr>';
+  $('pcbFeed').innerHTML = html || '<div class="pcb-empty">결과 없음</div>';
   const all = document.querySelector('#v-pcb [data-selall]');
   if (all) all.checked = rs.length > 0 && rs.every(r => P.sel.has(r.id));
   renderSelBar();
@@ -185,25 +210,6 @@ function printLabels(rs) {
 <body><div class="sheet">${rs.map(card).join('')}</div>
 <script>document.querySelectorAll('.q').forEach(e=>new QRCode(e,{text:e.dataset.u,width:160,height:160,correctLevel:QRCode.CorrectLevel.M}));setTimeout(()=>print(),500)<\/script></body></html>`);
   w.document.close();
-}
-
-function detail(r) {
-  const ed = state.editMode;
-  if (r.incomplete) return ed
-    ? `라벨은 붙였지만 불량 내용이 비어 있어요. <button class="btn btn-pr" data-resume="${r.id}">불량 내용 적기</button> <button class="btn" data-del="${r.id}">삭제</button>`
-    : '라벨은 붙였지만 불량 내용을 아직 안 적었어요.';
-  const ph = r.photos || [];
-  const pics = ph.length ? `<div class="pcb-pics">${ph.map(p => `<a href="https://drive.google.com/file/d/${encodeURIComponent(p.id)}/view" target="_blank" rel="noopener"><img src="${thumb(p.id, 600)}" alt="불량 사진" loading="lazy"></a>`).join('')}</div>` : '<div class="pcb-nopic">사진 없음</div>';
-  const kv = `<dl class="pcb-kv"><dt>구분</dt><dd>${esc(r.cat)}</dd><dt>불량</dt><dd><b>${esc((r.symptoms || []).join(', '))}</b></dd>${r.note ? `<dt>내용</dt><dd>${esc(r.note)}</dd>` : ''}
-    ${r.actions ? `<dt>조치</dt><dd><span class="pcb-mv ${actionLeft(r.actions) || actionNo(r.actions) ? 'part' : 'restock'}">${actionLeft(r.actions) ? `조치 ${actionLeft(r.actions)}개 미입력` : actionNo(r.actions) ? '일부 못 함' : '조치 완료'}</span>${actHtml(r.actions)}</dd>` : ''}
-    <dt>버전·S/N</dt><dd class="pcb-mono">${esc(r.part_sn || '-')}</dd><dt>등록</dt><dd>${esc(r.found_date)} · ${esc(r.reporter || '-')}</dd><dt>창고</dt><dd>${mvTag(r)}</dd>
-    ${ed ? '' : `<dt>상태</dt><dd>${tag(r)}</dd>${r.lab_note ? `<dt>연구소</dt><dd>${esc(r.lab_note)}</dd>` : ''}`}</dl>`;
-  if (!ed) return `<div class="pcb-expgrid">${pics}<div>${kv}</div></div>`;
-  return `<div class="pcb-expgrid">${pics}<div>${kv}
-    <div class="pcb-stsel">${STATUSES.map(s => `<button class="chip ${r.status === s ? 'on' : ''}" data-status="${esc(s)}" data-id="${r.id}">${s}</button>`).join('')}</div>
-    <textarea class="pcb-labnote" rows="2" placeholder="연구소 원인 · 조치" data-labnote="${r.id}">${esc(r.lab_note || '')}</textarea>
-    <div class="pcb-row-btns"><button class="btn" data-savelab="${r.id}">메모 저장</button>
-      <button class="btn" data-resume="${r.id}">내용·사진 수정</button><button class="btn" data-del="${r.id}">삭제</button></div></div></div>`;
 }
 
 async function updateRow(id, patch) {
@@ -565,8 +571,8 @@ export async function initPCB() {
 
   v.addEventListener('click', async e => {
     if (e.target.classList.contains('pcb-ck')) return;   // 체크박스는 change에서 — 행 펼치기로 새지 않게
-    const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-memo],[data-move],[data-restock],[data-selclear],[data-open],[data-status],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
-    if (!t || t.closest('.pcb-exp textarea')) return;
+    const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-memo],[data-move],[data-restock],[data-selclear],[data-open],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
+    if (!t) return;
     const d = t.dataset;
     if (d.fmv !== undefined) { P.fMv = d.fmv; return renderFeed(); }
     if (d.print !== undefined) { const rs = P.rows.filter(r => P.sel.has(r.id)); return rs.length && printLabels(rs); }
@@ -577,9 +583,8 @@ export async function initPCB() {
     if (d.sub) { P.sub = d.sub; P.draft = null; return renderPCB(); }
     if (d.fcat !== undefined) { P.fCat = d.fcat; return renderHome($('pcbWrap')); }
     if (d.goto) { P.sub = 'home'; P.q = d.goto; const h = P.rows.find(r => r.label === d.goto); P.open = h?.id ?? null; $('pcbWrap').innerHTML = ''; return renderPCB(); }
-    if (d.open) { if (t.closest('.pcb-exp')) return; P.open = P.open === +d.open ? null : +d.open; return renderFeed(); }
-    if (d.status) { await updateRow(+d.id, { status: d.status }); return renderFeed(); }
-    if (d.savelab) { const ta = v.querySelector(`[data-labnote="${d.savelab}"]`); if (await updateRow(+d.savelab, { lab_note: ta.value.trim() || null })) toast('메모 저장됨', 'ok'); return; }
+    if (d.open) { P.open = P.open === +d.open ? null : +d.open; return renderFeed(); }
+    if (d.savelab) { const ta = v.querySelector(`[data-labnote="${d.savelab}"]`); if (await updateRow(+d.savelab, { lab_note: ta.value.trim() || null })) { toast('메모 저장됨', 'ok'); P.open = null; renderFeed(); } return; }
     if (d.resume) return openPcbGuide({ resume: +d.resume });
     if (d.del) {
       if (!requireEdit()) return;
@@ -599,8 +604,9 @@ export async function initPCB() {
     if (d.addcat) { D.cats.push({ name: '새 구분', sub: '', quick: [] }); return keepOpen(); }
     if (d.save) return saveSection(d.save);
   });
-  v.addEventListener('change', e => {
+  v.addEventListener('change', async e => {
     const t = e.target;
+    if (t.dataset.stid) { if (requireEdit()) await updateRow(+t.dataset.stid, { status: t.value }); return renderFeed(); }   // 실패하면 원래 상태로 다시 그려짐
     if (t.dataset.sel) { t.checked ? P.sel.add(+t.dataset.sel) : P.sel.delete(+t.dataset.sel); return renderFeed(); }
     if (t.dataset.selall !== undefined) { search().slice(0, 300).forEach(r => (t.checked ? P.sel.add(r.id) : P.sel.delete(r.id))); return renderFeed(); }
     if (!P.draft || !t.dataset.path) return;
