@@ -61,6 +61,21 @@ export function fillVars(t, p, s) {
 }
 export const emailSubject = (p, s) => fillVars(s.subject, p, s);
 
+// 발송 전 조치(actions) → [이름, 내용, 상태키] 목록. 내용이 ''이면 미입력. 딱지 · 상세 · 메일이 같이 씀
+//   mc 마이컴 초기화 / fw 펌웨어 / sw 보드 교체: same 했음·증상 동일, no 못 함, na 해당 없음 / cur 전류: done 측정, none 값 안 나옴, no 못 잼
+export function actionRows(a) {
+  a = a || {};
+  const st = (k, did) => ({ same: `${did} · 증상 동일`, no: '못 함', na: '해당 없음' }[a[k]] || '');
+  const amp = [...new Set([a.b1, a.b2].filter(Boolean))].join('~');
+  const cur = a.cur === 'done' ? (a.v && amp ? `${a.v} V 입력 · ${amp} A` : '') : a.cur === 'none' ? `${a.v ? a.v + ' V 입력 · ' : ''}값 안 나옴` : a.cur === 'no' ? '못 잼' : '';
+  return [['마이컴', st('mc', `초기화 ${a.mcN || 1}회`)], ['펌웨어', st('fw', `최신 버전 업로드${a.fwV ? ` (${a.fwV})` : ''}`)], ['보드 교체', st('sw', a.swT || '교체')], ['전류', cur]];
+}
+export const actionLeft = a => actionRows(a).filter(x => !x[1]).length;
+export const actionNo = a => ['mc', 'fw', 'sw', 'cur'].some(k => a?.[k] === 'no');
+export const actionTitle = a => (actionLeft(a) ? '발송 전 조치' : actionNo(a) ? '발송 전 조치 (일부 못 함)' : '발송 전 조치 완료 · 원인 분석 요청');
+// 못 한 이유까지 붙인 전체 줄
+export const actionLines = a => [...actionRows(a), ...(actionNo(a) && a.why ? [['못 한 이유', a.why]] : [])];
+
 // 메일 HTML — 메일 프로그램 호환을 위해 표 + 인라인 스타일만.
 //   opt.webUrl: 라벨 링크 기준 주소 / opt.photoSrc(r, photo): 썸네일 src (미리보기=Drive 썸네일, 발송=cid:)
 const C = { hd: '#1a365d', pr: '#3b6de0', pl: '#e8eeff', tx: '#1a1d26', ts: '#6b7280', bd: '#d8dce6', bg: '#eef1f5', ra: '#f6f8fb', er: '#dc2626' };
@@ -108,7 +123,7 @@ export function buildReportEmail(p, s, opt) {
     <tr>${th('No', 'width:28px')}${th('라벨 번호')}${th('발견일')}${th('구분 · 불량 내용')}${th('창고')}${th('사진', 'white-space:nowrap')}</tr>
     ${p.rows.map((r, i) => `<tr>${td(i + 1, `color:${C.ts}`)}${td(`<a href="${url(r.label)}" style="color:${C.pr};text-decoration:none;font-family:Consolas,monospace;font-weight:bold">${esc(r.label)}</a>`, 'white-space:nowrap')}
       ${td(md(toDate(r.found_date)), 'white-space:nowrap')}
-      ${td(`${esc(r.cat)} — ` + (r.incomplete ? `<span style="color:${C.er}">내용 미입력</span>` : `<b>${esc((r.symptoms || []).join(', '))}</b>` + (r.note ? `<div style="font-size:12px;color:${C.ts}">${esc(r.note)}</div>` : '')))}
+      ${td(`${esc(r.cat)} — ` + (r.incomplete ? `<span style="color:${C.er}">내용 미입력</span>` : `<b>${esc((r.symptoms || []).join(', '))}</b>` + (r.note ? `<div style="font-size:12px;color:${C.ts}">${esc(r.note)}</div>` : '')) + (r.actions ? `<div style="font-size:12px;margin-top:3px">${actionLines(r.actions).map(([k, t]) => `${k}: ${t ? esc(t) : '<span style="color:#b45309">미입력</span>'}`).join('<br>')}</div>` : ''))}
       ${td(mv(r), 'white-space:nowrap')}
       ${td(photo(r))}</tr>`).join('')}
   </table>` : `<div style="padding:18px;text-align:center;font-size:14px;color:${C.ts};border:1px solid ${C.bd};border-radius:6px">금주 PCB 불량 발생 건은 없습니다.</div>`}</td></tr>

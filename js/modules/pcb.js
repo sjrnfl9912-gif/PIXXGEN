@@ -7,7 +7,7 @@ import { getSupabase } from '../config.js';
 import { state } from '../state.js';
 import { toast, customConfirm } from '../services/ui.js';
 import { requireEdit } from '../services/editmode.js';
-import { DAYS, ymd, md, toDate, weekStart, nextSends, reportData, lastPlanned, emailSubject, buildReportEmail } from './pcb-report.js';
+import { DAYS, ymd, md, toDate, weekStart, nextSends, reportData, lastPlanned, emailSubject, buildReportEmail, actionLines, actionLeft, actionNo, actionTitle } from './pcb-report.js';
 
 const STATUSES = ['등록', '연구소 확인', '수리중', '수리완료', '폐기'];
 const TONE = { '등록': 'new', '연구소 확인': 'check', '수리중': 'fix', '수리완료': 'done', '폐기': 'scrap' };
@@ -22,6 +22,13 @@ const thumb = (id, w = 400) => `https://drive.google.com/thumbnail?id=${encodeUR
 const dstr = d => `${ymd(d).slice(5).replace('-', '/')}(${DAYS[d.getDay()]})`;
 // 등록 창 「버전 · S/N」 칸 안내 (듀얼배터리보드는 시리얼 없음)
 const PART_PH = { '메인보드': '예: V1.3 / MB40388', '듀얼배터리보드': '예: V2.1 (S/N 없음)', 'CPU': '예: CPU30412' };
+// 불량 유형 묶음 — 버튼 목록 자체는 설정(cats.quick), 여기 없는 이름은 「직접 추가」로 묶임
+const TYPE_GROUPS = {
+  '메인보드': { '영상 · 화면': ['영상 불량', '다크값 불량', 'OLED 화면 출력 불량', 'LED 점등 불량'], '전원 · 부팅': ['부팅 안 됨', '전원 불량', '전원 꺼짐 · 재부팅', '전류값 이상', '발열'], '통신 · 펌웨어': ['통신 불량', '유선 연결 불량', '무선 연결 불량', '센서 인식 불량', '펌웨어 업로드 안 됨'], '외관 · 부품': ['납땜 불량', '외관 파손', '커넥터 · 소켓 파손', '부품 누락 · 들뜸'] },
+  '듀얼배터리보드': { '배터리 · 충전': ['충전 안 됨', '배터리 인식 불량', '잔량 표시 이상', '한쪽 배터리만 동작'], '전원': ['전원 불량', '전원 꺼짐 · 재부팅', '전류값 이상', '발열'], '통신 · 펌웨어': ['유선 통신 불량', '네트워크 연결 불량', '펌웨어 업로드 안 됨'], '외관 · 부품': ['커넥터 불량', 'LED 점등 불량', '납땜 불량', '외관 파손'] },
+  'CPU': { '부팅 · 인식': ['부팅 안 됨', '인식 불량', '재부팅 반복'], '동작': ['발열', '통신 불량', '전류값 이상'], '외관 · 부품': ['외관 파손', '커넥터 불량', '납땜 불량'] },
+};
+const actHtml = a => actionLines(a).map(([k, t]) => `<div class="pcb-act"><i>${k}</i><span>${t ? esc(t) : '<em>미입력</em>'}</span></div>`).join('');
 const isOpenStatus = r => r.status === '등록' || r.status === '연구소 확인';
 // 발송 일정용: 설정의 회사 휴무일 + 자동 공휴일(발송 PC가 구글 '대한민국의 휴일'에서 받아 저장)
 const withHolidays = R => ({ ...R, holidays: [...new Set([...(R.holidays || []), ...(P.set.holidays_auto?.dates || [])])] });
@@ -156,12 +163,14 @@ function printLabels(rs) {
   if (!w) return toast('팝업이 막혔어요 — 이 사이트 팝업을 허용한 뒤 다시 눌러 주세요', 'er');
   const base = location.origin + location.pathname;
   const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
-  const card = r => `<div class="lb"><div><div class="no">${esc(r.label)}</div><div class="ct">PCB 불량 · ${esc(r.cat)}</div>
+  // 조치가 있는 건은 조치 칸이 잘리지 않게: 이관 날짜를 등록 줄로 올리고, 자리가 모자라면 맨 뒤 메모부터 잘림
+  const noteRow = r => (r.note ? `<div class="r"><b>내용</b>${esc(cut(r.note, 60))}</div>` : '');
+  const card = r => `<div class="lb${r.actions ? ' a' : ''}"><div><div class="no">${esc(r.label)}</div><div class="ct">PCB 불량 · ${esc(r.cat)}</div>
     <div class="sym">${r.incomplete ? '(불량 내용 미입력)' : esc((r.symptoms || []).join(', '))}</div>
-    <div class="r"><b>버전·S/N</b>${esc(r.part_sn || '-')}</div>${r.note ? `<div class="r"><b>내용</b>${esc(cut(r.note, 60))}</div>` : ''}
-    <div class="r"><b>등록</b>${esc(r.found_date)} · ${esc(r.reporter || '-')}</div></div>
+    <div class="r"><b>버전·S/N</b>${esc(r.part_sn || '-')}</div>${r.actions ? '' : noteRow(r)}
+    <div class="r"><b>등록</b>${esc(r.found_date)} · ${esc(r.reporter || '-')}${r.actions ? ` · 이관 ${esc((r.moved_at || ymd(new Date())).slice(5))}</div>${noteRow(r)}` : '</div>'}</div>
     <div class="qr"><div class="q" data-u="${esc(base + '#pcb?q=' + encodeURIComponent(r.label))}"></div>사진·이력<br>PIXXGEN</div>
-    <div class="wh">수리대기 창고 이관 ${esc(r.moved_at || ymd(new Date()))} · 연구소 확인 후 PIXXGEN에 원인 기록</div></div>`;
+    ${r.actions ? `<div class="ac"><b>${actionTitle(r.actions)}</b>${actHtml(r.actions)}</div></div>` : `<div class="wh">수리대기 창고 이관 ${esc(r.moved_at || ymd(new Date()))} · 연구소 확인 후 PIXXGEN에 원인 기록</div></div>`}`;
   w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>PCB 불량 딱지 ${rs.length}장</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
 <style>@page{size:A4;margin:8mm 7mm}*{box-sizing:border-box}body{margin:0;font-family:"Malgun Gothic",sans-serif;color:#111}
@@ -170,6 +179,8 @@ function printLabels(rs) {
 .no{font:700 17pt Consolas,monospace;border-bottom:1.5px solid #111;margin-bottom:1.5mm}.ct{font-size:8pt;color:#555}
 .sym{font-weight:700;font-size:11.5pt;margin:1mm 0}.r b{color:#666;font-weight:400;display:inline-block;width:15mm}
 .qr{display:flex;flex-direction:column;align-items:center;gap:1mm;font-size:6.5pt;color:#555;text-align:center}.q img,.q canvas{width:21mm!important;height:21mm!important}
+.lb.a{grid-template-columns:minmax(0,1fr) 23mm;grid-template-rows:minmax(0,1fr) auto;gap:1mm 2mm;line-height:1.25}.lb.a>div{overflow:hidden}.lb.a .no{font-size:15pt;margin-bottom:.5mm}.lb.a .sym{font-size:10.5pt;margin:.5mm 0}
+.ac{grid-column:1/-1;border:1.2px solid #111;padding:1mm 2mm;font-size:8pt;line-height:1.25}.ac b{display:block}.pcb-act{display:grid;grid-template-columns:17mm 1fr}.pcb-act i,.pcb-act em{font-style:normal;color:#555}
 .wh{grid-column:1/-1;border-top:1px solid #bbb;padding-top:1.5mm;font-size:8pt;color:#333}</style></head>
 <body><div class="sheet">${rs.map(card).join('')}</div>
 <script>document.querySelectorAll('.q').forEach(e=>new QRCode(e,{text:e.dataset.u,width:160,height:160,correctLevel:QRCode.CorrectLevel.M}));setTimeout(()=>print(),500)<\/script></body></html>`);
@@ -184,6 +195,7 @@ function detail(r) {
   const ph = r.photos || [];
   const pics = ph.length ? `<div class="pcb-pics">${ph.map(p => `<a href="https://drive.google.com/file/d/${encodeURIComponent(p.id)}/view" target="_blank" rel="noopener"><img src="${thumb(p.id, 600)}" alt="불량 사진" loading="lazy"></a>`).join('')}</div>` : '<div class="pcb-nopic">사진 없음</div>';
   const kv = `<dl class="pcb-kv"><dt>구분</dt><dd>${esc(r.cat)}</dd><dt>불량</dt><dd><b>${esc((r.symptoms || []).join(', '))}</b></dd>${r.note ? `<dt>내용</dt><dd>${esc(r.note)}</dd>` : ''}
+    ${r.actions ? `<dt>조치</dt><dd><span class="pcb-mv ${actionLeft(r.actions) || actionNo(r.actions) ? 'part' : 'restock'}">${actionLeft(r.actions) ? `조치 ${actionLeft(r.actions)}개 미입력` : actionNo(r.actions) ? '일부 못 함' : '조치 완료'}</span>${actHtml(r.actions)}</dd>` : ''}
     <dt>버전·S/N</dt><dd class="pcb-mono">${esc(r.part_sn || '-')}</dd><dt>등록</dt><dd>${esc(r.found_date)} · ${esc(r.reporter || '-')}</dd><dt>창고</dt><dd>${mvTag(r)}</dd>
     ${ed ? '' : `<dt>상태</dt><dd>${tag(r)}</dd>${r.lab_note ? `<dt>연구소</dt><dd>${esc(r.lab_note)}</dd>` : ''}`}</dl>`;
   if (!ed) return `<div class="pcb-expgrid">${pics}<div>${kv}</div></div>`;
@@ -365,16 +377,16 @@ export async function openPcbGuide(opts = {}) {
   if (!requireEdit()) return;
   if (!P.ready) await loadAll();
   if (P.missing) { toast('PCB 불량 DB가 아직 준비되지 않았어요', 'er'); return; }
-  G = { cat: null, rec: null, part: '', by: lastBy() || P.set.people[0] || '', sym: [], note: '', photos: [], boards: opts.boards || null };
+  G = { cat: null, rec: null, part: '', by: lastBy() || P.set.people[0] || '', sym: [], act: {}, adding: false, note: '', photos: [], boards: opts.boards || null };
   if (opts.resume) {
     const r = P.rows.find(x => x.id === opts.resume);
-    Object.assign(G, { rec: r, cat: r.cat, part: r.part_sn || '', by: r.reporter || G.by, sym: [...(r.symptoms || [])], note: r.note || '' });
+    Object.assign(G, { rec: r, cat: r.cat, part: r.part_sn || '', by: r.reporter || G.by, sym: (r.symptoms || []).filter(x => x !== '기타'), act: { ...(r.actions || {}) }, note: r.note || '' });
   } else if (opts.cat) setCat(opts.cat);
   $('pcbGuideBg').classList.add('show'); $('pcbGuide').classList.add('show');
   renderGuide();
 }
 function setCat(cat) {
-  if (G.cat !== cat) G.sym = [];   // 구분마다 불량 버튼 목록이 다름
+  if (G.cat !== cat) { G.sym = []; G.adding = false; }   // 구분마다 불량 버튼 목록이 다름
   G.cat = cat; G.part = G.boards?.[cat] ?? G.part;
 }
 function closeGuide() {
@@ -382,17 +394,63 @@ function closeGuide() {
   $('pcbGuideBg').classList.remove('show'); $('pcbGuide').classList.remove('show'); G = null;
   renderStrip(); if (state.curTab === 'pcb') renderPCB();
 }
-const showErr = m => { const e = $('pgErr'); if (e) { e.textContent = m; e.style.display = 'block'; } };
+const showErr = m => { const e = $('pgErr'); if (e) { e.textContent = m; e.style.display = 'block'; e.scrollIntoView({ block: 'nearest' }); } };
 // 다시 그리기 전에 입력 중인 값 보존
 function grab() {
   if (!G) return;
   if ($('pgNote')) G.note = $('pgNote').value;
   if ($('pgPart')) G.part = $('pgPart').value.trim();
   if ($('pgBy')) G.by = $('pgBy').value;
+  document.querySelectorAll('#pcbGuide [data-ai]').forEach(i => { G.act[i.dataset.ai] = i.value.trim(); });
+}
+
+// 종류별로 묶은 불량 유형 버튼
+function typeHtml(cat) {
+  const all = [...new Set([...(cat.quick || []), ...G.sym])], rest = new Set(all);
+  const groups = Object.entries(TYPE_GROUPS[cat.name] || {}).map(([g, a]) => [g, a.filter(x => rest.delete(x))]);
+  groups.push([groups.length ? '직접 추가' : '', [...rest]]);
+  return groups.filter(g => g[1].length).map(([g, a]) => `<div class="pd-tg"><small>${esc(g)}</small><div class="pg-chips">${a.map(q => `<button data-gq="${esc(q)}" class="${G.sym.includes(q) ? 'on' : ''}">${esc(q)}</button>`).join('')}</div></div>`).join('')
+    + (G.adding ? `<div class="pd-in"><input class="w" id="pgNewType" maxlength="20" placeholder="새 불량 유형" aria-label="새 불량 유형"><button class="btn btn-pr" data-g="typeok">추가</button><button class="btn" data-g="typeno">취소</button></div><div class="pcb-note">${esc(cat.name)} 목록에 저장되어 다음부터 모두가 쓸 수 있습니다.</div>`
+      : '<button class="btn" data-g="typenew">＋ 없는 유형 직접 추가</button>');
+}
+// 새 유형 저장 — 다른 사람이 방금 고친 목록을 덮지 않게 최신 목록을 다시 읽어 한 개만 붙임
+async function addType() {
+  const t = $('pgNewType').value.trim().replace(/\s+/g, ' '), key = x => x.replace(/\s/g, ''), s = G;
+  if (!t) return;
+  const { data, error } = await sb().from('pcb_settings').select('value').eq('key', 'cats').single();
+  if (error) return showErr('유형 추가 실패: ' + error.message);
+  const c = data.value.find(x => x.name === s.cat);
+  if (!c) return showErr('유형 추가 실패: 설정에 이 구분이 없어요');
+  let name = (c.quick ??= []).find(x => key(x) === key(t));
+  if (!name) {
+    name = t; c.quick.push(t);
+    const r = await sb().from('pcb_settings').upsert({ key: 'cats', value: data.value, updated_at: new Date().toISOString() });
+    if (r.error) return showErr('유형 추가 실패: ' + r.error.message);
+  }
+  P.set.cats = data.value;
+  if (G !== s) return;
+  grab(); s.adding = false;
+  if (!s.sym.includes(name)) s.sym.push(name);
+  renderGuide();
+}
+// 발송 전 조치 4칸
+function actForm() {
+  const a = G.act;
+  const chip = (k, v, t) => `<button data-gact="${k}" data-v="${v}" class="${a[k] === v ? 'on' : ''}">${t}</button>`;
+  const inp = (k, ph, cls = '', num = false) => `<input ${num ? 'type="number" min="0" step="any"' : 'maxlength="40"'} class="${cls}" data-ai="${k}" value="${esc(a[k] ?? '')}" placeholder="${ph}" aria-label="${ph}">`;
+  const did = k => `<div class="pg-chips">${chip(k, 'same', '했음 · 증상 동일')}${chip(k, 'no', '못 함')}${chip(k, 'na', '해당 없음')}</div>`;
+  return `<div class="pd-act"><h4>발송 전 조치</h4>
+    <div class="row"><b>1. 마이컴 초기화 <small>메인보드 플래시메모리 초기화</small></b>${did('mc')}${a.mc === 'same' ? `<div class="pd-in">${inp('mcN', '1', '', true)}회</div>` : ''}</div>
+    <div class="row"><b>2. 펌웨어 업로드 <small>초기화한 뒤 최신 버전으로</small></b>${did('fw')}${a.fw === 'same' ? `<div class="pd-in">${inp('fwV', '올린 버전 (선택)', 'w')}</div>` : ''}</div>
+    <div class="row"><b>3. 정상 보드로 교체해 확인</b>${did('sw')}${a.sw === 'same' ? `<div class="pd-in">${inp('swT', '무엇을 몇 번 (예: OLED 보드 2회)', 'w')}</div>` : ''}</div>
+    <div class="row"><b>4. 전류값</b><div class="pg-chips">${chip('cur', 'done', '측정함')}${chip('cur', 'none', '값이 안 나옴')}${chip('cur', 'no', '못 잼')}</div>
+      ${a.cur === 'done' || a.cur === 'none' ? `<div class="pd-in"><span>입력 전압</span>${inp('v', '전압', '', true)} V</div>` : ''}
+      ${a.cur === 'done' ? `<div class="pd-in"><span>전류</span>${inp('b1', '최소', '', true)} ~ ${inp('b2', '최대', '', true)} A</div><div class="pcb-note">값이 흔들리면 가장 낮은 값과 높은 값을 적으세요.</div>` : ''}</div>
+    ${actionNo(a) ? `<div class="pd-in">${inp('why', '못 한 이유', 'w')}</div>` : ''}</div>`;
 }
 
 function renderGuide() {
-  const s = G, box = $('pcbGuide');
+  const s = G, box = $('pcbGuide'), top = box.querySelector('.pd-body')?.scrollTop || 0;
   if (s.done) {   // 등록 끝 → 라벨에 쓸 번호를 크게, 확인을 받고 닫음
     box.innerHTML = `<div class="pd-head"><small>${esc(s.rec.cat)} · 등록 완료</small><div class="pd-q">라벨에 이 번호를 쓰세요</div></div>
       <div class="pd-body pd-labelstep">
@@ -419,8 +477,9 @@ function renderGuide() {
       ${s.rec ? '' : `<label class="pd-l">구분 (잘못 골랐으면 바꾸세요)</label>
         <div class="pd-seg">${P.set.cats.map((c, i) => `<button data-gcat="${i}" class="${c.name === s.cat ? 'on' : ''}" ${s.busy ? 'disabled' : ''}>${esc(c.name)}</button>`).join('')}</div>`}
       <label class="pd-l">어떤 불량인가요? (여러 개)</label>
-      <div class="pg-chips">${cat.quick.map(q => `<button data-gq="${esc(q)}" class="${s.sym.includes(q) ? 'on' : ''}">${esc(q)}</button>`).join('')}</div>
+      ${typeHtml(cat)}
       <textarea id="pgNote" rows="2" placeholder="내용 메모 (선택)">${esc(s.note)}</textarea>
+      ${actForm()}
       <div class="pd-2"><div><label class="pd-l">${s.cat === '듀얼배터리보드' ? '보드 버전' : '버전 · S/N'} (선택)</label><input id="pgPart" value="${esc(s.part)}" placeholder="${PART_PH[s.cat] || '버전 / S/N'}"></div>
         <div><label class="pd-l">등록자</label><select id="pgBy">${P.set.people.map(p => `<option ${p === s.by ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div></div>
       <label class="pd-l">사진 (선택)</label>
@@ -431,6 +490,7 @@ function renderGuide() {
     </div>
     <div class="pd-foot"><button class="btn" data-g="close" ${s.busy ? 'disabled' : ''}>${s.rec ? '닫기' : '취소'}</button>
       <button class="pg-go" data-g="save" ${s.busy ? 'disabled' : ''}>${s.busy || (s.rec ? '저장 ✓' : '등록 → 라벨 번호 받기')}</button></div>`;
+  box.querySelector('.pd-body').scrollTop = top;   // 칸을 누를 때마다 맨 위로 튀지 않게
   $('pgFile')?.addEventListener('change', e => [...e.target.files].forEach(addPhoto));
 }
 
@@ -457,8 +517,10 @@ async function uploadPhoto(label, n, dataUrl) {
 
 async function save() {
   const s = G; grab();
+  const isNew = !s.rec, left = actionLeft(s.act);
+  if (isNew && !s.sym.length) return showErr('불량 유형을 골라주세요 — 없으면 「＋ 없는 유형 직접 추가」');
   if (!s.sym.length && !s.note.trim()) return showErr('불량 내용을 하나 고르거나 적어주세요');
-  const isNew = !s.rec;
+  if (isNew && left) return showErr(`발송 전 조치가 ${left}개 남았어요 — 못 했으면 「못 함」을 고르세요 (측정함이면 전압 · 전류값까지)`);
   if (isNew) {   // 여기서 처음으로 번호 발급
     try { localStorage.setItem('pcb_by', s.by); } catch (e) { /* 저장 막힌 브라우저면 매번 선택 */ }
     s.busy = '번호 발급 중…'; renderGuide();
@@ -474,6 +536,7 @@ async function save() {
   }
   s.busy = '저장 중…'; renderGuide();
   const patch = { symptoms: s.sym.length ? s.sym : ['기타'], note: s.note.trim() || null, photos, part_sn: s.part || null, incomplete: false };
+  if (s.rec.actions || Object.values(s.act).some(Boolean)) patch.actions = s.act;
   if (s.by && s.by !== s.rec.reporter) patch.reporter = s.by;
   const rec = await updateRow(s.rec.id, patch);
   s.busy = false;
@@ -559,14 +622,17 @@ export async function initPCB() {
   const box = $('pcbGuide');
   box.addEventListener('click', e => {
     if (!G) return;
-    const t = e.target.closest('[data-g],[data-gcat],[data-gq]'); if (!t) return;
+    const t = e.target.closest('[data-g],[data-gcat],[data-gq],[data-gact]'); if (!t || G.busy) return;
+    if (t.dataset.gact) { grab(); const k = t.dataset.gact, v = t.dataset.v; G.act[k] = G.act[k] === v ? '' : v; return renderGuide(); }
+    if (t.dataset.g === 'typenew' || t.dataset.g === 'typeno') { grab(); G.adding = t.dataset.g === 'typenew'; renderGuide(); $('pgNewType')?.focus(); return; }
+    if (t.dataset.g === 'typeok') return addType();
     if (t.dataset.gcat !== undefined) { grab(); setCat(P.set.cats[+t.dataset.gcat].name); return renderGuide(); }
     if (t.dataset.gq !== undefined) { grab(); const q = t.dataset.gq; G.sym = G.sym.includes(q) ? G.sym.filter(x => x !== q) : [...G.sym, q]; return renderGuide(); }
     if (t.dataset.g === 'close') return closeGuide();
     if (t.dataset.g === 'labelok') { toast(`${G.rec.label} 등록 완료 — 불량품은 불량 보관함에 넣어주세요`, 'ok'); return closeGuide(); }
     if (t.dataset.g === 'save') return save();
   });
-  box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closeGuide(); });
+  box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closeGuide(); if (e.key === 'Enter' && e.target.id === 'pgNewType' && !e.isComposing) addType(); });
   bg.addEventListener('click', closeGuide);
 
   // 보기 ↔ 편집 모드가 바뀌면 목록 버튼을 다시 그림 (editmode.js가 body.edit-mode 토글, 등록 줄은 CSS로 숨김)

@@ -196,3 +196,22 @@ body.edit-mode .pcb-strip { display: flex; }
 .pcb-mv.no { background: #f1f5f9; color: #94a3b8; font-weight: 400; }
 .pcb-mv.restock { background: #dcfce7; color: #166534; }
 .pcb-rsbtn { background: #16a34a; border-color: #16a34a; color: #fff; }
+
+/* 발송 전 조치 · 불량 유형 묶음 */
+.pd-tg { margin-bottom: 9px; }
+.pd-tg small { display: block; color: var(--ts); font-size: 11px; margin-bottom: 4px; }
+.pd-tg .pg-chips { gap: 5px; }
+.pd-tg .pg-chips button { padding: 5px 11px; font-size: 12px; }
+.pd-act { border-top: 1px solid var(--bd); margin-top: 16px; padding-top: 14px; }
+.pd-act h4 { font-size: 14px; }
+.pd-act .row { padding: 10px 0; border-bottom: 1px solid #eef0f4; }
+.pd-act .row > b { display: block; margin-bottom: 6px; }
+.pd-act .row small { color: var(--ts); font-weight: 400; font-size: 12px; }
+.pd-in { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.pd-in span { width: 62px; color: var(--ts); font-size: 12px; }
+.pcb-drawer .pd-in input { width: 84px; }
+.pcb-drawer .pd-in input.w { flex: 1; width: auto; min-width: 0; }
+.pcb-act { display: grid; grid-template-columns: 72px 1fr; margin-top: 3px; }
+.pcb-act i { font-style: normal; color: var(--ts); }
+.pcb-act em { font-style: normal; color: #b45309; }
+.pcb-mv.part { background: #fef3c7; color: #92400e; }
