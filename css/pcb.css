@@ -269,3 +269,31 @@ body.edit-mode .pcb-strip { display: flex; }
   .pcb-steps > div { font-size: 10px; }
   .pcb-steps small { font-size: 9.5px; }
 }
+/* 사진 크게 보기 */
+.pcb-zoom { display: none; position: fixed; inset: 0; z-index: 3000; background: #000c; align-items: center; justify-content: center; gap: 10px; cursor: zoom-out; }
+.pcb-zoom.show { display: flex; }
+.pcb-zoom img { max-width: calc(100vw - 140px); max-height: calc(100vh - 80px); border-radius: 6px; background: #222; min-width: 120px; min-height: 90px; }
+.pcb-zoom button { font-size: 40px; line-height: 1; width: 52px; height: 72px; border: 0; border-radius: 8px; background: #fff2; color: #fff; cursor: pointer; }
+.pcb-zoom button:hover { background: #fff4; }
+.pcb-zbar { position: fixed; bottom: 14px; left: 0; right: 0; text-align: center; color: #fff; font-size: 13px; }
+.pcb-zbar a { color: #fff; }
+/* 작성 창 — 넓은 화면에서는 옆 서랍 대신 가운데 넓은 창: 왼쪽 불량 내용, 오른쪽 조치 4줄. 스크롤 없이 한 화면 */
+@media (min-width: 1000px) {
+  .pcb-drawer.wide { top: 50%; left: 50%; right: auto; bottom: auto; width: 1040px; max-height: 94vh; border-radius: 10px; overflow: hidden; transform: translate(-50%, -50%); transition: none; box-shadow: 0 16px 50px #0f172a55; }
+  .pcb-drawer.wide:not(.show) { display: none; }
+  .wide .pd-head { padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .wide .pd-num { font-size: 28px; margin: 0; } .wide .pd-q { font-size: 17px; margin: 0; } .wide .pd-tip { margin: 0; padding: 4px 10px; }
+  .wide .pd-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); padding: 0; }
+  .wide .pd-c1, .wide .pd-c2 { padding: 14px 18px; min-width: 0; }
+  .wide .pd-c2 { border-left: 1px solid var(--bd); background: #fafbfd; }
+  .wide .pd-tg { display: grid; grid-template-columns: 82px minmax(0, 1fr); margin-bottom: 5px; } .wide .pd-tg small { padding-top: 6px; margin: 0; }
+  .wide .pd-l { margin-top: 10px; }
+  .wide .pd-2 { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+  .wide .pd-act { border-top: 0; margin-top: 0; padding-top: 0; }
+  .wide .pd-act .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0; }
+  .wide .pd-act .row > b { flex: 0 0 128px; margin: 0; } .wide .pd-act .row small { display: block; font-size: 11px; }
+  .wide .pd-act .pg-chips { flex-wrap: nowrap; gap: 4px; } .wide .pd-act .pg-chips button { padding: 6px 10px; white-space: nowrap; }
+  .wide .pd-act .pd-in { margin-top: 0; flex: 1; min-width: 120px; white-space: nowrap; } .wide .pd-act .pd-in span { width: auto; }
+  .wide .pd-act .pcb-note { flex-basis: 100%; margin: 0 0 0 138px; }
+  .pcb-drawer.wide .pd-in input:not(.w) { width: 66px; }
+}

@@ -119,7 +119,7 @@ export function buildReportEmail(p, s, opt) {
     if (!ph.length) return `<span style="color:${C.ts}">-</span>`;
     if (s.photo === 'link') return `<a href="${url(r.label)}" style="color:${C.pr};font-size:12px">사진 보기</a>`;
     if (s.photo === 'attach') return `<span style="font-size:12px;color:${C.ts}">첨부 ${ph.length}장</span>`;
-    return `<a href="https://drive.google.com/file/d/${encodeURIComponent(ph[0].id)}/view" target="_blank" rel="noopener"><img src="${esc(opt.photoSrc(r, ph[0]))}" width="72" height="54" alt="불량 사진" style="display:block;width:72px;height:54px;object-fit:cover;border:1px solid ${C.bd};border-radius:4px"></a>`;
+    return `<a href="https://drive.google.com/thumbnail?id=${encodeURIComponent(ph[0].id)}&amp;sz=w1600" target="_blank" rel="noopener"><img src="${esc(opt.photoSrc(r, ph[0]))}" width="72" height="54" alt="불량 사진" style="display:block;width:72px;height:54px;object-fit:cover;border:1px solid ${C.bd};border-radius:4px"></a>`;
   };
   const total = p.rows.length;
   // 지금 어디 있는지 — 화면 목록의 위치 표시와 같은 기준

@@ -140,7 +140,7 @@ function rowHtml(r) {
   const date = nh ? `<span class="pcb-dt un">발생일 모름<small>입고 ${esc(String(r.moves[0].d || '').slice(5).replace('-', '/'))}</small></span>`
     : `<span class="pcb-dt">${fd.getMonth() + 1}/${fd.getDate()} (${DAYS[fd.getDay()]})<small>발생</small></span>${end ? '' : `<span class="pcb-el">${Math.max(0, Math.round((toDate(ymd(new Date())) - fd) / 864e5))}일째</span>`}`;
   return `<div class="pcb-row ${P.sel.has(r.id) ? 'sel' : ''}"><input type="checkbox" class="pcb-ck" data-sel="${r.id}" aria-label="${esc(r.label)} 선택"${P.sel.has(r.id) ? ' checked' : ''}>
-    ${ph.length ? `<div class="pcb-phs${ph.length > 2 ? ' many' : ''}">${ph.map((p, i) => `<a href="https://drive.google.com/file/d/${encodeURIComponent(p.id)}/view" target="_blank" rel="noopener"><img src="${thumb(p.id)}" alt="불량 사진 ${i + 1}" loading="lazy"></a>`).join('')}</div>` : '<div class="pcb-noph">사진 없음</div>'}
+    ${ph.length ? `<div class="pcb-phs${ph.length > 2 ? ' many' : ''}">${ph.map((p, i) => `<a href="https://drive.google.com/file/d/${encodeURIComponent(p.id)}/view" target="_blank" rel="noopener" data-zoom="${r.id}:${i}" title="눌러서 크게 보기"><img src="${thumb(p.id)}" alt="불량 사진 ${i + 1}" loading="lazy"></a>`).join('')}</div>` : '<div class="pcb-noph">사진 없음</div>'}
     <div class="pcb-main"><div>${date}</div><span class="pcb-lab">${esc(r.label)}</span><b class="pcb-sym">${r.incomplete ? '불량 내용을 아직 안 적었어요' : esc(sym)}</b>${memo}
       <div class="pcb-meta">${esc(r.cat)} · ${esc(r.part_sn || '-')} · 등록 ${esc(r.reporter || '-')}</div></div>
     <div class="pcb-actc">${r.incomplete ? '' : actBox(r)}${r.lab_note ? `<div class="pcb-labn"><b>연구소</b> ${esc(r.lab_note)}</div>` : ''}</div>
@@ -506,6 +506,7 @@ function nhForm() {
 
 function renderGuide() {
   const s = G, box = $('pcbGuide'), top = box.querySelector('.pd-body')?.scrollTop || 0;
+  box.classList.toggle('wide', !s.done && !!s.cat);   // 내용 적는 단계만 넓은 창 (CSS, 1000px 이상)
   if (s.done) {   // 등록 끝 → 라벨에 쓸 번호를 크게, 확인을 받고 닫음
     box.innerHTML = `<div class="pd-head"><small>${esc(s.rec.cat)} · 등록 완료</small><div class="pd-q">라벨에 이 번호를 쓰세요</div></div>
       <div class="pd-body pd-labelstep">
@@ -529,21 +530,22 @@ function renderGuide() {
     : s.nh ? '<div class="pd-head"><small>이력 없는 수리품 등록</small><div class="pd-q">업체에서 바로 온 보드</div><div class="pd-tip">등록하면 라벨 번호가 나옵니다 · 재입고 단계부터 기록되고 새 불량 건수에는 안 들어갑니다</div></div>'
     : `<div class="pd-head"><small>PCB 불량 등록</small><div class="pd-q">불량 내용을 적고 「등록」</div><div class="pd-tip">등록을 누르면 라벨 번호가 나옵니다 · 취소하면 아무것도 안 남아요</div></div>`;
   box.innerHTML = `${head}
-    <div class="pd-body">
+    <div class="pd-body"><div class="pd-c1">
       ${s.rec ? '' : `<label class="pd-l">구분 (잘못 골랐으면 바꾸세요)</label>
         <div class="pd-seg">${P.set.cats.map((c, i) => `<button data-gcat="${i}" class="${c.name === s.cat ? 'on' : ''}" ${s.busy ? 'disabled' : ''}>${esc(c.name)}</button>`).join('')}</div>`}
       <label class="pd-l">${s.nh ? '어떤 불량으로 수리한 보드인가요?' : '어떤 불량인가요? (여러 개)'}</label>
       ${typeHtml(cat)}
       <textarea id="pgNote" rows="2" placeholder="내용 메모 (선택)">${esc(s.note)}</textarea>
-      ${s.nh ? nhForm() : actForm()}
       <div class="pd-2">${(PART_F[s.cat] || ['ver', 'sn']).map(k => `<div><label class="pd-l" for="pg_${k}">${k === 'ver' ? '보드 버전' : 'S/N'}${s.nh ? ' (선택)' : ''}</label><input id="pg_${k}" value="${esc(s[k])}" maxlength="40" placeholder="${k === 'ver' ? '예: V4.76' : s.cat === 'CPU' ? '예: CPU30412' : '예: M172611A-0119'}"></div>`).join('')}
         <div><label class="pd-l">등록자</label><select id="pgBy">${P.set.people.map(p => `<option ${p === s.by ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div></div>
+      </div><div class="pd-c2">
+      ${s.nh ? nhForm() : actForm()}
       <label class="pd-l">사진 (선택)</label>
       ${canPhoto ? `<div class="pg-photo">${old.map(p => `<img src="${thumb(p.id, 200)}" alt="등록된 사진">`).join('')}${s.photos.map(p => `<img src="${p}" alt="새 사진">`).join('')}
         <label class="add">📷 사진 추가<input type="file" accept="image/*" capture="environment" id="pgFile" multiple hidden></label></div>`
         : '<div class="pcb-note">사진 업로드가 아직 설정되지 않았어요 (설정 › 사진 저장)</div>'}
       <div class="pg-warn" id="pgErr"></div>
-    </div>
+    </div></div>
     <div class="pd-foot"><button class="btn" data-g="close" ${s.busy ? 'disabled' : ''}>${s.rec ? '닫기' : '취소'}</button>
       <button class="pg-go" data-g="save" ${s.busy ? 'disabled' : ''}>${s.busy || (s.rec ? '저장 ✓' : '등록 → 라벨 번호 받기')}</button></div>`;
   box.querySelector('.pd-body').scrollTop = top;   // 칸을 누를 때마다 맨 위로 튀지 않게
@@ -621,11 +623,33 @@ function handleHash() {
 }
 
 // ═══ 초기화 ═══
+// 사진 크게 보기 — 구글 드라이브 새 창은 느려서 이 화면에서 바로 확대. ← → 로 넘기고 Esc · 바깥 클릭으로 닫음
+let Z = null;   // { ph, i }
+function zoom(ph, i) {
+  let bg = $('pcbZoom');
+  if (!bg) {
+    bg = Object.assign(document.createElement('div'), { id: 'pcbZoom', className: 'pcb-zoom' });
+    document.body.appendChild(bg);
+    bg.addEventListener('click', e => { const d = e.target.closest('[data-zi]'); if (d) zoom(Z.ph, Z.i + +d.dataset.zi); else if (!e.target.closest('a')) { bg.classList.remove('show'); Z = null; } });
+    document.addEventListener('keydown', e => { if (!Z) return; if (e.key === 'Escape') { bg.classList.remove('show'); Z = null; } else if (e.key === 'ArrowRight') zoom(Z.ph, Z.i + 1); else if (e.key === 'ArrowLeft') zoom(Z.ph, Z.i - 1); else return; e.preventDefault(); e.stopPropagation(); }, true);   // capture: 목록(v-pcb)이 keydown을 막아서
+  }
+  i = (i + ph.length) % ph.length; Z = { ph, i };
+  const many = ph.length > 1;
+  bg.innerHTML = `${many ? '<button data-zi="-1" aria-label="이전 사진">‹</button>' : ''}<img src="${thumb(ph[i].id, 1600)}" alt="불량 사진 ${i + 1}">${many ? '<button data-zi="1" aria-label="다음 사진">›</button>' : ''}
+    <div class="pcb-zbar">${many ? `${i + 1} / ${ph.length} · ` : ''}<a href="https://drive.google.com/file/d/${encodeURIComponent(ph[i].id)}/view" target="_blank" rel="noopener">원본 열기</a> · 닫기 Esc</div>`;
+  bg.classList.add('show');
+}
+
 export async function initPCB() {
   const v = $('v-pcb'), bg = $('pcbGuideBg');
   if (!v || !bg) return;
   $('pcbStrip')?.addEventListener('click', e => { const b = e.target.closest('[data-scat]'); if (b) openPcbGuide({ cat: P.set.cats[+b.dataset.scat].name }); });
 
+  v.addEventListener('click', e => {   // 사진: 새 창 대신 확대 (Ctrl · 가운데 클릭은 예전처럼 새 창)
+    const a = e.target.closest('[data-zoom]'); if (!a || e.ctrlKey || e.metaKey) return;
+    const [id, i] = a.dataset.zoom.split(':'), r = P.rows.find(x => String(x.id) === id);
+    if (r?.photos?.length) { e.preventDefault(); zoom(r.photos, +i); }
+  });
   v.addEventListener('click', async e => {
     if (e.target.classList.contains('pcb-ck')) return;   // 체크박스는 change에서 — 행 펼치기로 새지 않게
     const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-memo],[data-mvk],[data-mvundo],[data-nohist],[data-selclear],[data-open],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
