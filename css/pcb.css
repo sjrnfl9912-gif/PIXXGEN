@@ -124,7 +124,7 @@ body.edit-mode .pcb-strip { display: flex; }
 .pd-do b { color: #b91c1c; font-family: ui-monospace, Consolas, monospace; }
 .pd-l { display: block; font-size: 12px; font-weight: 600; color: var(--ts); margin: 14px 0 7px; }
 .pd-l:first-child { margin-top: 0; }
-.pd-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pd-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 .pd-cats { display: grid; gap: 8px; }
 .pd-cats button { border: 1.5px solid var(--bd); background: #fff; border-radius: 8px; padding: 16px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; text-align: left; }
 .pd-cats button:hover { border-color: var(--pr); background: var(--pl); color: var(--pr); }

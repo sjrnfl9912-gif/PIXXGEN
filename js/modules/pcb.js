@@ -20,7 +20,14 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const thumb = (id, w = 400) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${w}`;
 const dstr = d => `${ymd(d).slice(5).replace('-', '/')}(${DAYS[d.getDay()]})`;
 // 등록 창 「버전 · S/N」 칸 안내 (듀얼배터리보드는 시리얼 없음)
-const PART_PH = { '메인보드': '예: V1.3 / MB40388', '듀얼배터리보드': '예: V2.1 (S/N 없음)', 'CPU': '예: CPU30412' };
+// 구분마다 적는 칸: 메인보드 · 듀얼배터리보드 = 버전 + S/N, CPU = S/N만. 저장은 예전처럼 part_sn 한 칸에 「버전 / S/N」
+const PART_F = { '메인보드': ['ver', 'sn'], '듀얼배터리보드': ['ver', 'sn'], 'CPU': ['sn'] };
+const partOf = s => (PART_F[s.cat] || ['ver', 'sn']).map(k => s[k]).filter(Boolean).join(' / ');
+function setPart(s, text) {   // 「V4.6/M172611A-0119」 → 버전 · S/N 칸으로 나눔 (나눌 수 없으면 한 칸에 통째로)
+  const f = PART_F[s.cat] || ['ver', 'sn'], t = String(text || '').trim(), i = t.indexOf('/');
+  s.ver = s.sn = '';
+  if (f.length === 1) s[f[0]] = t; else if (i < 0) s[/^v?\d+(\.\d+)*$/i.test(t) ? 'ver' : 'sn'] = t; else { s.ver = t.slice(0, i).trim(); s.sn = t.slice(i + 1).trim(); }
+}
 // 불량 유형 묶음 — 버튼 목록 자체는 설정(cats.quick), 여기 없는 이름은 「직접 추가」로 묶임
 const TYPE_GROUPS = {
   '메인보드': { '영상 · 화면': ['영상 불량', '다크값 불량', 'OLED 화면 출력 불량', 'LED 점등 불량'], '전원 · 부팅': ['부팅 안 됨', '전원 불량', '전원 꺼짐 · 재부팅', '전류값 이상', '발열'], '통신 · 펌웨어': ['통신 불량', '유선 연결 불량', '무선 연결 불량', '센서 인식 불량', '펌웨어 업로드 안 됨'], '외관 · 부품': ['납땜 불량', '외관 파손', '커넥터 · 소켓 파손', '부품 누락 · 들뜸'] },
@@ -415,17 +422,18 @@ export async function openPcbGuide(opts = {}) {
   if (!requireEdit()) return;
   if (!P.ready) await loadAll();
   if (P.missing) { toast('PCB 불량 DB가 아직 준비되지 않았어요', 'er'); return; }
-  G = { cat: null, rec: null, part: '', by: lastBy() || P.set.people[0] || '', sym: [], act: {}, adding: false, nh: !!opts.nohist, nhD: ymd(new Date()), nhW: lastVendor(), nhT: '', note: '', photos: [], boards: opts.boards || null };
+  G = { cat: null, rec: null, ver: '', sn: '', by: lastBy() || P.set.people[0] || '', sym: [], act: {}, adding: false, nh: !!opts.nohist, nhD: ymd(new Date()), nhW: lastVendor(), nhT: '', note: '', photos: [], boards: opts.boards || null };
   if (opts.resume) {
     const r = P.rows.find(x => x.id === opts.resume);
-    Object.assign(G, { rec: r, cat: r.cat, part: r.part_sn || '', by: r.reporter || G.by, sym: (r.symptoms || []).filter(x => x !== '기타'), act: { ...(r.actions || {}) }, note: r.note || '' });
+    Object.assign(G, { rec: r, cat: r.cat, by: r.reporter || G.by, sym: (r.symptoms || []).filter(x => x !== '기타'), act: { ...(r.actions || {}) }, note: r.note || '' });
+    setPart(G, r.part_sn);
   } else if (opts.cat) setCat(opts.cat);
   $('pcbGuideBg').classList.add('show'); $('pcbGuide').classList.add('show');
   renderGuide();
 }
 function setCat(cat) {
   if (G.cat !== cat) { G.sym = []; G.adding = false; }   // 구분마다 불량 버튼 목록이 다름
-  G.cat = cat; G.part = G.boards?.[cat] ?? G.part;
+  const keep = partOf(G); G.cat = cat; setPart(G, G.boards?.[cat] ?? keep);
 }
 function closeGuide() {
   if (G?.busy) return;
@@ -437,7 +445,7 @@ const showErr = m => { const e = $('pgErr'); if (e) { e.textContent = m; e.style
 function grab() {
   if (!G) return;
   if ($('pgNote')) G.note = $('pgNote').value;
-  if ($('pgPart')) G.part = $('pgPart').value.trim();
+  for (const k of ['ver', 'sn']) if ($('pg_' + k)) G[k] = $('pg_' + k).value.trim();
   if ($('pgBy')) G.by = $('pgBy').value;
   if ($('pgNhD')) { G.nhD = $('pgNhD').value; G.nhW = $('pgNhW').value.trim(); }
   document.querySelectorAll('#pcbGuide [data-ai]').forEach(i => { G.act[i.dataset.ai] = i.value.trim(); });
@@ -528,7 +536,7 @@ function renderGuide() {
       ${typeHtml(cat)}
       <textarea id="pgNote" rows="2" placeholder="내용 메모 (선택)">${esc(s.note)}</textarea>
       ${s.nh ? nhForm() : actForm()}
-      <div class="pd-2"><div><label class="pd-l">${s.cat === '듀얼배터리보드' ? '보드 버전' : '버전 · S/N'} (선택)</label><input id="pgPart" value="${esc(s.part)}" placeholder="${PART_PH[s.cat] || '버전 / S/N'}"></div>
+      <div class="pd-2">${(PART_F[s.cat] || ['ver', 'sn']).map(k => `<div><label class="pd-l" for="pg_${k}">${k === 'ver' ? '보드 버전' : 'S/N'}${s.nh ? ' (선택)' : ''}</label><input id="pg_${k}" value="${esc(s[k])}" maxlength="40" placeholder="${k === 'ver' ? '예: V4.76' : s.cat === 'CPU' ? '예: CPU30412' : '예: M172611A-0119'}"></div>`).join('')}
         <div><label class="pd-l">등록자</label><select id="pgBy">${P.set.people.map(p => `<option ${p === s.by ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div></div>
       <label class="pd-l">사진 (선택)</label>
       ${canPhoto ? `<div class="pg-photo">${old.map(p => `<img src="${thumb(p.id, 200)}" alt="등록된 사진">`).join('')}${s.photos.map(p => `<img src="${p}" alt="새 사진">`).join('')}
@@ -568,12 +576,14 @@ async function save() {
   const isNew = !s.rec, left = actionLeft(s.act) || (s.act.cur === 'done' && !s.act.v ? 1 : 0);   // 새 등록은 전압도 필수, 옛 건은 전류만 있어도 됨
   if (isNew && !s.sym.length) return showErr('불량 유형을 골라주세요 — 없으면 「＋ 없는 유형 직접 추가」');
   if (!s.sym.length && !s.note.trim()) return showErr('불량 내용을 하나 고르거나 적어주세요');
+  const miss = (PART_F[s.cat] || []).filter(k => !s[k]).map(k => (k === 'ver' ? '보드 버전' : 'S/N'));
+  if (isNew && !s.nh && miss.length) return showErr(`${miss.join(' · ')}을 적어주세요`);
   if (s.nh && (!s.nhD || !s.nhT)) return showErr('입고일과 테스트 결과를 골라주세요');
   if (isNew && !s.nh && left) return showErr(`발송 전 조치가 ${left}개 남았어요 — 못 했으면 「못 함」을 고르세요 (측정함이면 전압 · 전류값까지)`);
   if (isNew) {   // 여기서 처음으로 번호 발급
     try { localStorage.setItem('pcb_by', s.by); } catch (e) { /* 저장 막힌 브라우저면 매번 선택 */ }
     s.busy = '번호 발급 중…'; renderGuide();
-    const { data, error } = await sb().rpc('pcb_issue_label', { p_cat: s.cat, p_part: s.part, p_reporter: s.by });
+    const { data, error } = await sb().rpc('pcb_issue_label', { p_cat: s.cat, p_part: partOf(s), p_reporter: s.by });
     if (error) { s.busy = false; renderGuide(); return showErr('등록 실패: ' + error.message); }
     s.rec = data; upsertRow(data);
   }
@@ -584,7 +594,7 @@ async function save() {
     try { photos.push(await uploadPhoto(s.rec.label, photos.length + 1, s.photos[i])); } catch (e) { failed++; console.error(e); }
   }
   s.busy = '저장 중…'; renderGuide();
-  const patch = { symptoms: s.sym.length ? s.sym : ['기타'], note: s.note.trim() || null, photos, part_sn: s.part || null, incomplete: false };
+  const patch = { symptoms: s.sym.length ? s.sym : ['기타'], note: s.note.trim() || null, photos, part_sn: partOf(s) || null, incomplete: false };
   if (s.rec.actions || Object.values(s.act).some(Boolean)) patch.actions = s.act;
   if (s.nh && !s.rec.moves) {   // 재입고부터 시작하는 이력
     const moves = [{ k: 'in', d: s.nhD, w: s.nhW, nh: true }, ...(s.nhT === 'wait' ? [] : [{ k: s.nhT, d: ymd(new Date()) }])];
