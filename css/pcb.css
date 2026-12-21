@@ -268,6 +268,9 @@ body.edit-mode .pcb-strip { display: flex; }
 .pcb-res.form label { display: grid; gap: 2px; font-size: 11px; color: #166534; flex: 1 1 150px; } .pcb-res.form label:nth-of-type(2) { flex: 2 1 240px; }
 #v-pcb .pcb-res.form input { width: 100%; box-sizing: border-box; }
 .pcb-res.form span { display: flex; gap: 6px; }
+/* 모아 찍기 — 화면 밖에 그려서 그림으로 */
+.pcb-snap { position: fixed; left: -9999px; top: 0; width: 1180px; background: #fff; }
+.pcb-snap .pcb-ck { visibility: hidden; } .pcb-snap .pcb-row.sel { background: #fff; }
 /* 위 이동 단계 규칙보다 뒤에 있어야 먹음 */
 @media (max-width: 1000px) {
   .pcb-mvrow { grid-template-columns: minmax(0, 1fr); }

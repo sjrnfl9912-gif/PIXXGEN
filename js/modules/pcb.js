@@ -163,8 +163,8 @@ async function saveRes(id, box) {
   P.res = null; renderFeed();
 }
 
-function rowHtml(r) {
-  const ed = state.editMode, ng = (r.photos || []).filter(p => !isRes(r, p)), sym = (r.symptoms || []).join(', '), key = t => t.replace(/[\s./]/g, '');
+function rowHtml(r, ed = state.editMode) {
+  const ng = (r.photos || []).filter(p => !isRes(r, p)), sym = (r.symptoms || []).join(', '), key = t => t.replace(/[\s./]/g, '');
   const memo = r.note && key(r.note) !== key(sym) ? `<div class="pcb-memo">${esc(r.note)}</div>` : '';   // 유형과 똑같은 메모는 되풀이하지 않음
   const m = lastMove(r), k = m.k, nh = isNoHist(r), end = k === 'ok' || k === 'scrap', fd = toDate(r.found_date);
   const todo = r.incomplete || (!nh && !end && actionLeft(r.actions));
@@ -202,9 +202,37 @@ function renderSelBar() {
   const bar = $('pcbSelBar'); if (!bar) return;
   const rs = P.rows.filter(r => P.sel.has(r.id)), nx = rs.map(r => (r.incomplete ? [] : MOVE_NEXT[lastMove(r).k]));
   const common = rs.length ? nx[0].filter(([t]) => nx.every(a => a.some(x => x[0] === t))) : [];   // 고른 건 모두에 해당하는 다음 단계만
-  bar.innerHTML = rs.length ? `<b>선택 ${rs.length}건</b><button class="btn btn-pr" data-print>🖨 딱지 인쇄</button><button class="btn" data-memo title="자재불출 창고이동 적요 칸에 붙여넣으면 줄마다 한 건씩 들어갑니다">📋 ERP 적요 복사</button>
+  bar.innerHTML = rs.length ? `<b>선택 ${rs.length}건</b><button class="btn btn-pr" data-print>🖨 딱지 인쇄</button><button class="btn" data-memo title="자재불출 창고이동 적요 칸에 붙여넣으면 줄마다 한 건씩 들어갑니다">📋 ERP 적요 복사</button><button class="btn" data-snap title="고른 건만 모아 그림 한 장으로 복사합니다 — 톡방에 Ctrl+V">📸 모아 찍기</button>
     ${common.map(([t, l]) => `<button class="btn pcb-mvbtn" data-mvk="${t}" title="오늘 날짜로 기록">${l}</button>`).join('')}<button class="btn" data-mvundo="" title="고른 건의 마지막 이동 기록을 지웁니다">이동 취소</button><button class="btn pcb-clr" data-selclear>선택 해제</button>`
     : `<span class="pcb-muted">왼쪽 체크로 골라서 딱지 인쇄 · 한꺼번에 이동 처리</span>${state.editMode ? '<button class="btn" data-nohist title="업체에서 수리 후 바로 온 보드 — 재입고 단계부터 기록">＋ 이력 없는 수리품 등록</button>' : ''}`;
+}
+
+// 고른 건만 모아 그림 한 장으로(톡방 공유용) — 버튼 없는 보기 모양으로 화면 밖에 그려서 찍음. 그림 도구는 누를 때만 받아 옴
+async function snapSel() {
+  const rs = P.rows.filter(r => P.sel.has(r.id)); if (!rs.length) return;
+  toast('그림 만드는 중…', 'info');
+  const box = Object.assign(document.createElement('div'), { className: 'pcb-snap', innerHTML: rs.map(r => rowHtml(r, false)).join('') });
+  try {
+    if (!window.html2canvas) await new Promise((ok, no) => document.head.appendChild(Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', onload: ok, onerror: no })));
+    $('pcbWrap').appendChild(box);
+    // 드라이브 미리보기 주소는 그림으로 못 옮겨서(CORS) 같은 사진의 직접 주소로 바꿔 다시 받음. 못 받은 사진은 빈칸으로 나옴
+    await Promise.all([...box.querySelectorAll('img')].map(img => new Promise(ok => {
+      const id = new URL(img.src).searchParams.get('id');
+      Object.assign(img, { crossOrigin: 'anonymous', loading: 'eager', onload: ok, onerror: ok, src: `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w800` });
+    })));
+    // 그림 도구가 「잘라 맞춤」(object-fit)을 몰라 사진이 찌그러짐 → 같은 크기의 배경 그림 칸으로 바꿔서 찍음
+    box.querySelectorAll('img').forEach(img => { const c = getComputedStyle(img), d = document.createElement('span'); d.style.cssText = `display:block;width:${c.width};height:${c.height};border-radius:${c.borderRadius};background:url("${img.src}") center/cover`; img.replaceWith(d); });
+    const cv =await window.html2canvas(box, { scale: 2, useCORS: true, backgroundColor: '#fff' });
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      toast(`${rs.length}건 그림 복사됨 — 톡방에 Ctrl+V`, 'ok');
+    } catch (e) {   // 복사가 막힌 브라우저면 파일로
+      Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `PCB불량_${rs.length}건_${ymd(new Date())}.png` }).click();
+      toast('복사가 막혀 그림 파일로 내려받았어요', 'info');
+    }
+  } catch (e) { console.error(e); toast('그림을 만들지 못했어요 — 인터넷 연결 확인', 'er'); }
+  box.remove();
 }
 
 // ERP 창고이동 적요 — 한 건 한 줄 「라벨 불량 (메모)」, 라벨 순. 자재불출 이동 화면 적요 칸에 붙이면 줄 수만큼 품목 줄이 생김
@@ -687,7 +715,7 @@ export async function initPCB() {
   });
   v.addEventListener('click', async e => {
     if (e.target.classList.contains('pcb-ck')) return;   // 체크박스는 change에서 — 행 펼치기로 새지 않게
-    const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-memo],[data-mvk],[data-mvundo],[data-nohist],[data-selclear],[data-open],[data-res],[data-ressave],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
+    const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-memo],[data-snap],[data-mvk],[data-mvundo],[data-nohist],[data-selclear],[data-open],[data-res],[data-ressave],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
     if (!t) return;
     const d = t.dataset;
     if (d.fmv !== undefined) { P.fMv = d.fmv; return renderFeed(); }
@@ -698,6 +726,7 @@ export async function initPCB() {
     if (d.mvundo !== undefined) return undoMove(d.mvundo ? [+d.mvundo] : [...P.sel]);
     if (d.nohist !== undefined) return openPcbGuide({ nohist: true });
     if (d.memo !== undefined) return copyErpMemo();
+    if (d.snap !== undefined) return snapSel();
     if (d.selclear !== undefined) { P.sel.clear(); return renderFeed(); }
     if (d.sub) { P.sub = d.sub; P.draft = null; return renderPCB(); }
     if (d.fcat !== undefined) { P.fCat = d.fcat; return renderHome($('pcbWrap')); }
