@@ -258,13 +258,24 @@ body.edit-mode .pcb-strip { display: flex; }
 .pcb-steps > .ng { color: #b91c1c; font-weight: 700; } .pcb-steps > .ng i { background: #dc2626; border-color: #dc2626; box-shadow: 0 0 0 4px #dc262633; }
 .pcb-steps > .ok { color: #166534; font-weight: 700; } .pcb-steps > .ok i { background: #16a34a; border-color: #16a34a; }
 .pcb-steps > .x { color: #b7bdc9; } .pcb-steps > .x i { border-style: dashed; } .pcb-steps > .x::before, .pcb-steps > .x + div::before { border-top-style: dashed; border-color: #d8dce6; }
+/* 결과 띠 (테스트 정상으로 끝난 건) */
+.pcb-res { grid-column: 2 / -1; display: flex; gap: 14px; align-items: center; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px 12px; }
+.pcb-res.none { background: none; border-style: dashed; border-color: #d8dce6; padding: 4px 12px; }
+.pcb-res dl { flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; margin: 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.pcb-res dt { color: #166534; font-weight: 700; } .pcb-res dd { margin: 0; }
+.pcb-unit { text-align: center; font-size: 11px; color: #166534; white-space: nowrap; } .pcb-unit b { display: block; font-size: 17px; color: #14532d; }
+.pcb-res.form { flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.pcb-res.form label { display: grid; gap: 2px; font-size: 11px; color: #166534; flex: 1 1 150px; } .pcb-res.form label:nth-of-type(2) { flex: 2 1 240px; }
+#v-pcb .pcb-res.form input { width: 100%; box-sizing: border-box; }
+.pcb-res.form span { display: flex; gap: 6px; }
 /* 위 이동 단계 규칙보다 뒤에 있어야 먹음 */
 @media (max-width: 1000px) {
   .pcb-mvrow { grid-template-columns: minmax(0, 1fr); }
   .pcb-next { justify-content: flex-start; }
 }
 @media (max-width: 560px) {
-  .pcb-mvrow { grid-column: 1 / -1; }
+  .pcb-mvrow, .pcb-res { grid-column: 1 / -1; }
+  .pcb-res { flex-wrap: wrap; }
   .pcb-phs { max-width: none; }
   .pcb-steps > div { font-size: 10px; }
   .pcb-steps small { font-size: 9.5px; }

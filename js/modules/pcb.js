@@ -132,21 +132,52 @@ function moveBox(r, ed) {
   return `<div class="pcb-mvrow"><div class="pcb-steps">${steps}</div><div class="pcb-next">${btns ? '<small>다음</small>' : ''}${btns}</div><div class="pcb-trail">${rounds > 1 ? `<b>외주 수리 ${rounds}차</b> · ` : ''}${trail}</div></div>`;
 }
 
+// 결과 띠 — 「테스트 정상」으로 끝난 건의 원인 · 수리 내용 · 재투입 제품 · 결과 사진. 글은 마지막 ok 이동 칸(why · fix · unit)에, 결과 사진은 photos의 r 표시로 둠
+const isRes = (r, p) => !!p.r && lastMove(r).k === 'ok';   // 이동을 취소하면 결과 사진도 일반 사진으로 보임
+const pics = (r, list) => list.map(p => `<a href="https://drive.google.com/file/d/${encodeURIComponent(p.id)}/view" target="_blank" rel="noopener" data-zoom="${r.id}:${r.photos.indexOf(p)}" title="눌러서 크게 보기"><img src="${thumb(p.id)}" alt="사진" loading="lazy"></a>`).join('');
+function resBox(r, ed) {
+  const m = lastMove(r); if (m.k !== 'ok' || r.incomplete) return '';
+  const ph = (r.photos || []).filter(p => isRes(r, p)), has = m.why || m.fix || m.unit || ph.length;
+  const inp = (k, l, ph2) => `<label>${l}<input data-rf="${k}" value="${esc(m[k] || '')}" maxlength="${k === 'unit' ? 20 : 200}" placeholder="${ph2}"></label>`;
+  if (ed && P.res === r.id) return `<div class="pcb-res form" data-resform="${r.id}"><b>결과 적기</b>${inp('why', '원인', '예: CN22 커넥터 냉납')}${inp('fix', '수리 내용', '누가 무엇을 했는지')}${inp('unit', '재투입 제품 번호', '예: 26H207')}
+    ${P.set.drive?.url && P.token ? '<label>결과 사진<input type="file" accept="image/*" multiple></label>' : ''}<span><button class="btn btn-pr" data-ressave="${r.id}">저장</button><button class="btn" data-res="">나중에</button></span></div>`;
+  if (!has) return ed ? `<div class="pcb-res none"><button class="pcb-lnk" data-res="${r.id}">＋ 결과 적기 (원인 · 수리 내용 · 재투입 제품)</button></div>` : '';
+  const row = (l, t) => (t ? `<dt>${l}</dt><dd>${esc(t)}</dd>` : '');
+  return `<div class="pcb-res">${ph.length ? `<div class="pcb-phs">${pics(r, ph)}</div>` : ''}<dl>${row('원인', m.why)}${row('수리', m.fix)}${row('확인', `${String(m.d || '').slice(5).replace('-', '/')} 테스트 정상`)}</dl>
+    ${m.unit ? `<div class="pcb-unit">재투입 제품<b>${esc(m.unit)}</b></div>` : ''}${ed ? `<button class="pcb-lnk" data-res="${r.id}">결과 수정</button>` : ''}</div>`;
+}
+async function saveRes(id, box) {
+  if (!requireEdit()) return;
+  const r = P.rows.find(x => x.id === id), mv = movesOf(r), btn = box.querySelector('[data-ressave]');
+  if (!r || mv.at(-1)?.k !== 'ok') return;
+  const txt = Object.fromEntries(['why', 'fix', 'unit'].map(k => [k, box.querySelector(`[data-rf="${k}"]`).value.trim()]).filter(x => x[1]));
+  const photos = [...(r.photos || [])], files = [...(box.querySelector('input[type=file]')?.files || [])];
+  btn.disabled = true; let failed = 0;
+  for (const f of files) {
+    btn.textContent = `사진 ${photos.length - (r.photos || []).length + 1}/${files.length}…`;
+    try { photos.push({ ...await uploadPhoto(r.label, photos.length + 1, await shrink(f)), r: 1 }); } catch (e) { failed++; console.error(e); }
+  }
+  const { k, d } = mv.at(-1);
+  if (!await updateRow(id, { moves: [...mv.slice(0, -1), { k, d, ...txt }], photos })) { btn.disabled = false; btn.textContent = '저장'; return; }
+  if (failed) toast(`사진 ${failed}장은 올리지 못했어요 — 「결과 수정」에서 다시 올려주세요`, 'er'); else toast(`${r.label} 결과 저장됨`, 'ok');
+  P.res = null; renderFeed();
+}
+
 function rowHtml(r) {
-  const ed = state.editMode, ph = r.photos || [], sym = (r.symptoms || []).join(', '), key = t => t.replace(/[\s./]/g, '');
+  const ed = state.editMode, ng = (r.photos || []).filter(p => !isRes(r, p)), sym = (r.symptoms || []).join(', '), key = t => t.replace(/[\s./]/g, '');
   const memo = r.note && key(r.note) !== key(sym) ? `<div class="pcb-memo">${esc(r.note)}</div>` : '';   // 유형과 똑같은 메모는 되풀이하지 않음
   const m = lastMove(r), k = m.k, nh = isNoHist(r), end = k === 'ok' || k === 'scrap', fd = toDate(r.found_date);
   const todo = r.incomplete || (!nh && !end && actionLeft(r.actions));
   const date = nh ? `<span class="pcb-dt un">발생일 모름<small>입고 ${esc(String(r.moves[0].d || '').slice(5).replace('-', '/'))}</small></span>`
     : `<span class="pcb-dt">${fd.getMonth() + 1}/${fd.getDate()} (${DAYS[fd.getDay()]})<small>발생</small></span>${end ? '' : `<span class="pcb-el">${Math.max(0, Math.round((toDate(ymd(new Date())) - fd) / 864e5))}일째</span>`}`;
   return `<div class="pcb-row ${P.sel.has(r.id) ? 'sel' : ''}"><input type="checkbox" class="pcb-ck" data-sel="${r.id}" aria-label="${esc(r.label)} 선택"${P.sel.has(r.id) ? ' checked' : ''}>
-    ${ph.length ? `<div class="pcb-phs${ph.length > 2 ? ' many' : ''}">${ph.map((p, i) => `<a href="https://drive.google.com/file/d/${encodeURIComponent(p.id)}/view" target="_blank" rel="noopener" data-zoom="${r.id}:${i}" title="눌러서 크게 보기"><img src="${thumb(p.id)}" alt="불량 사진 ${i + 1}" loading="lazy"></a>`).join('')}</div>` : '<div class="pcb-noph">사진 없음</div>'}
+    ${ng.length ? `<div class="pcb-phs${ng.length > 2 ? ' many' : ''}">${pics(r, ng)}</div>` : '<div class="pcb-noph">사진 없음</div>'}
     <div class="pcb-main"><div>${date}</div><span class="pcb-lab">${esc(r.label)}</span><b class="pcb-sym">${r.incomplete ? '불량 내용을 아직 안 적었어요' : esc(sym)}</b>${memo}
       <div class="pcb-meta">${esc(r.cat)} · ${esc(r.part_sn || '-')} · 등록 ${esc(r.reporter || '-')}</div></div>
     <div class="pcb-actc">${r.incomplete ? '' : actBox(r)}${r.lab_note ? `<div class="pcb-labn"><b>연구소</b> ${esc(r.lab_note)}</div>` : ''}</div>
     <div class="pcb-end">${r.incomplete ? tag(r) : `<span class="pcb-loc ${{ ok: 'ok', scrap: 'ok', ng: 'ng', out: 'out', lab: 'out' }[k] || ''}">📍 ${MOVE_LOC[k]}</span>`}${ed ? `<div><button class="btn ${todo ? 'btn-pr' : ''}" data-resume="${r.id}">${r.incomplete ? '내용 적기' : todo ? '조치 적기' : '수정'}</button></div>
       <button class="pcb-lnk" data-open="${r.id}" aria-expanded="${P.open === r.id}">연구소 메모 · 삭제 ${P.open === r.id ? '▴' : '▾'}</button>` : ''}</div>
-    ${r.incomplete ? '' : moveBox(r, ed)}
+    ${r.incomplete ? '' : moveBox(r, ed)}${resBox(r, ed)}
     ${ed && P.open === r.id ? `<div class="pcb-panel"><textarea rows="2" placeholder="연구소 원인 · 조치" data-labnote="${r.id}">${esc(r.lab_note || '')}</textarea><button class="btn" data-savelab="${r.id}">메모 저장</button><button class="btn" data-del="${r.id}">삭제</button></div>` : ''}</div>`;
 }
 
@@ -205,6 +236,7 @@ async function doMove(ids, k) {
     n++;
   }
   if (n) toast(`${n}건 ${MOVE_T[k]} 기록`, 'ok');
+  if (n && k === 'ok' && ids.length === 1) P.res = ids[0];
   P.sel.clear(); renderFeed();
 }
 async function undoMove(ids) {
@@ -553,17 +585,20 @@ function renderGuide() {
 }
 
 // 사진은 긴 변 1000px JPEG로 줄여서 올림 (폰 사진 그대로면 수 MB)
-function addPhoto(file) {
+const shrink = file => new Promise((ok, no) => {
   const img = new Image();
   img.onload = () => {
     const k = Math.min(1, 1000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     URL.revokeObjectURL(img.src);
-    if (!G) return;
-    grab(); G.photos.push(c.toDataURL('image/jpeg', 0.7)); renderGuide();
+    ok(c.toDataURL('image/jpeg', 0.7));
   };
+  img.onerror = no;
   img.src = URL.createObjectURL(file);
+});
+function addPhoto(file) {
+  shrink(file).then(d => { if (!G) return; grab(); G.photos.push(d); renderGuide(); }, () => toast('사진을 읽지 못했어요', 'er'));
 }
 
 async function uploadPhoto(label, n, dataUrl) {
@@ -652,11 +687,13 @@ export async function initPCB() {
   });
   v.addEventListener('click', async e => {
     if (e.target.classList.contains('pcb-ck')) return;   // 체크박스는 change에서 — 행 펼치기로 새지 않게
-    const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-memo],[data-mvk],[data-mvundo],[data-nohist],[data-selclear],[data-open],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
+    const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-memo],[data-mvk],[data-mvundo],[data-nohist],[data-selclear],[data-open],[data-res],[data-ressave],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
     if (!t) return;
     const d = t.dataset;
     if (d.fmv !== undefined) { P.fMv = d.fmv; return renderFeed(); }
     if (d.print !== undefined) { const rs = P.rows.filter(r => P.sel.has(r.id)); return rs.length && printLabels(rs); }
+    if (d.ressave) return saveRes(+d.ressave, t.closest('[data-resform]'));
+    if (d.res !== undefined) { P.res = +d.res || null; return renderFeed(); }
     if (d.mvk) return doMove(d.mvid ? [+d.mvid] : [...P.sel], d.mvk);
     if (d.mvundo !== undefined) return undoMove(d.mvundo ? [+d.mvundo] : [...P.sel]);
     if (d.nohist !== undefined) return openPcbGuide({ nohist: true });
