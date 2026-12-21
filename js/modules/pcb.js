@@ -7,13 +7,12 @@ import { getSupabase } from '../config.js';
 import { state } from '../state.js';
 import { toast, customConfirm } from '../services/ui.js';
 import { requireEdit } from '../services/editmode.js';
-import { DAYS, ymd, md, toDate, weekStart, nextSends, reportData, lastPlanned, emailSubject, buildReportEmail, actionRows, actionLines, actionLeft, actionNo, actionTitle } from './pcb-report.js';
+import { DAYS, ymd, md, toDate, weekStart, nextSends, reportData, lastPlanned, emailSubject, buildReportEmail, actionRows, actionLines, MOVE_T, MOVE_LOC, MOVE_NEXT, isNoHist, movesOf, lastMove, legacyOf, actionLeft, actionNo, actionTitle } from './pcb-report.js';
 
-const STATUSES = ['등록', '연구소 확인', '수리중', '수리완료', '폐기'];
 const TONE = { '등록': 'new', '연구소 확인': 'check', '수리중': 'fix', '수리완료': 'done', '폐기': 'scrap' };
 const DEFAULTS = { cats: [], people: [], label: { prefix: '', date: 'YYMMDD', sep: '-', digits: 2 }, drive: { url: '' }, report: { day: '금', time: '17:00', period: 'this', photo: 'thumb', holidayMode: 'skip', to: [], cc: [], holidays: [], repeatWeeks: 3, overdueDays: 7 }, archive: { on: true, dir: '', name: '' } };
 const P = { rows: [], set: structuredClone(DEFAULTS), draft: null, token: '', ready: false, missing: false, sub: 'home', q: '', fCat: '', open: null, openSet: 'report',
-  sel: new Set(), fMv: '' };   // sel: 체크한 건(딱지 인쇄·이관), fMv: '' 전체 / 'no' 미이관 / 'yes' 이관 완료
+  sel: new Set(), fMv: '' };   // sel: 체크한 건(딱지 인쇄·이동), fMv: '' 전체 / 지금 위치(reg·qa·out·in·ok·ng·lab·scrap)
 
 const sb = () => getSupabase();
 const $ = id => document.getElementById(id);
@@ -72,7 +71,7 @@ function tag(r) {
 
 function search() {
   const q = P.q.trim().toLowerCase();
-  return P.rows.filter(r => (!P.fCat || r.cat === P.fCat) && (!P.fMv || mvKind(r) === P.fMv) &&
+  return P.rows.filter(r => (!P.fCat || r.cat === P.fCat) && (!P.fMv || lastMove(r).k === P.fMv) &&
     (!q || [r.label, r.part_sn, r.cat, r.note, ...(r.symptoms || [])].some(v => String(v || '').toLowerCase().includes(q))));
 }
 
@@ -93,36 +92,54 @@ function renderHome(wrap) {
   renderFeed();
 }
 
-// 수리대기 창고 이관(moved_at, 17번 SQL) → 수리 완료 · 재입고(restocked_at, 28번 SQL). 칩: rs 재입고 / yes 이관 완료 / no 미이관
-const mvKind = r => (r.restocked_at ? 'rs' : r.moved_at ? 'yes' : 'no');
-const mvTag = r => (r.restocked_at ? `<span class="pcb-mv restock">✅ 재입고 ${esc(String(r.restocked_at).slice(5))}</span>` : r.moved_at ? `<span class="pcb-mv">📦 수리대기 이관 ${esc(String(r.moved_at).slice(5))}</span>` : '<span class="pcb-mv no">미이관</span>');
-
 // 조치 4칸 — 「증상 동일」은 ✓ 로 줄이고 색으로 구분(초록 함 / 빨강 못 함 / 노랑 미입력·값 안 나옴). 전체 문구는 마우스를 올리면 보임
 function actBox(r) {
   const a = r.actions;
-  if (!a && (r.restocked_at || r.status === '수리완료' || r.status === '폐기')) return '<div class="pcb-muted">조치 기록 없음</div>';   // 이미 끝난 옛 건
+  if (!a && isNoHist(r)) return '<div class="pcb-muted">당사 등록 이력 없음 — 업체 수리 후 입고</div>';
+  if (!a && ['ok', 'scrap'].includes(lastMove(r).k)) return '<div class="pcb-muted">조치 기록 없음</div>';   // 이미 끝난 옛 건
   const short = { mc: `✓ ${a?.mcN || 1}회`, fw: `✓ ${a?.fwV || '최신 버전'}`, sw: `✓ ${a?.swT || '교체'}` };
   const cells = actionRows(a).map(([name, full], i) => {
     const k = ['mc', 'fw', 'sw', 'cur'][i], v = a?.[k];
-    const [cls, text] = !full ? ['mi', '미입력'] : v === 'no' ? ['no', `✕ ${full}`] : v === 'na' ? ['na', full] : v === 'none' ? ['mi', full] : ['ok', short[k] || full.replace(' 입력', '')];
+    const [cls, text] = !full ? ['mi', '미입력'] : v === 'no' ? ['no', `✕ ${full}`] : v === 'na' ? ['na', full] : v === 'none' ? ['mi', full] : ['ok', v === 'fixed' ? `✓ ${full}` : short[k] || full.replace(' 입력', '')];
     return `<div class="${cls}" title="${esc(full || '미입력')}"><small>${name}</small><b>${esc(text)}</b></div>`;
   }).join('');
   return `<div class="pcb-a4">${cells}</div>${actionNo(a) && a.why ? `<div class="pcb-why">못 한 이유: ${esc(a.why)}</div>` : ''}`;
 }
 
+// 이동 단계 줄 + 다음 버튼 + 날짜순 이력. 외주를 다시 다녀오면 재입고 · 테스트 칸은 마지막 발송 뒤 것만 보여 줌(앞 차수는 이력 줄에 남음)
+function moveBox(r, ed) {
+  const mv = movesOf(r), k = lastMove(r).k, nh = isNoHist(r), md5 = d => (d ? String(d).slice(5) : '날짜 없음');
+  const tail = mv.slice(Math.max(0, mv.findLastIndex(m => m.k === 'out'))), any = t => mv.findLast(m => m.k === t), cyc = t => tail.findLast(m => m.k === t);
+  const node = (cls, name, sub) => `<div class="${cls}"><i>${/done|ng|ok/.test(cls) ? '✓' : ''}</i>${name}<small>${sub || '&nbsp;'}</small></div>`;
+  const step = (m, t, name, pre = '') => (nh && !m ? node('x', name, '기록 없음') : node(`${m ? 'done' : ''}${k === t ? ' cur' : ''}`, name, m && esc(pre + md5(m.d))));
+  const rounds = mv.filter(m => m.k === 'out').length, out = any('out'), tst = cyc('ok') || cyc('ng');
+  const steps = (nh ? node('x', '발생 · 조립', '기록 없음') : node(`done${k === 'reg' ? ' cur' : ''}`, '발생 · 조립', md5(r.found_date)))
+    + step(any('qa'), 'qa', '품질팀') + step(out, 'out', '외주업체', out ? `${out.w || ''} ` : '').replace('</small>', rounds > 1 ? ` · ${rounds}차</small>` : '</small>')
+    + node(`${cyc('in') ? 'done' : ''}${k === 'in' ? ' cur' : ''}`, '재입고', cyc('in') && md5(cyc('in').d))
+    + (k === 'ng' ? node('ng', '테스트 · 증상 동일', md5(tst.d)) : node(k === 'ok' || (tst && tst.k === 'ok') ? 'ok done' : tst ? 'done' : '', '테스트', tst && md5(tst.d)))
+    + (any('lab') ? node(`done${k === 'lab' ? ' cur' : ''}`, '연구소', md5(any('lab').d)) : '')
+    + node(k === 'ok' || k === 'scrap' ? 'ok done' : '', k === 'scrap' ? '폐기' : '완료', k === 'scrap' ? md5(any('scrap').d) : '');
+  const btns = ed && !r.incomplete ? MOVE_NEXT[k].map(([t, l], i) => `<button class="btn ${i ? '' : 'btn-pr'}" data-mvid="${r.id}" data-mvk="${t}">${l}</button>`).join('')
+    + (mv.length > (nh ? 1 : 0) ? `<button class="pcb-lnk" data-mvundo="${r.id}" title="마지막 이동 기록을 지웁니다">이동 취소</button>` : '') : '';
+  const trail = [...(nh ? [] : [{ k: 'reg', d: r.found_date }]), ...mv].map(m => `<span class="${m.k === 'ng' ? 'r' : ''}"><em>${md5(m.d)}</em><b>${MOVE_T[m.k]}</b>${m.w || m.nh ? ` (${esc(m.w || '업체')}${m.nh ? ' 수리 후 입고 · 이전 기록 없음' : ''})` : ''}</span>`).join('<span class="ar">→</span>');
+  return `<div class="pcb-mvrow"><div class="pcb-steps">${steps}</div><div class="pcb-next">${btns ? '<small>다음</small>' : ''}${btns}</div><div class="pcb-trail">${rounds > 1 ? `<b>외주 수리 ${rounds}차</b> · ` : ''}${trail}</div></div>`;
+}
+
 function rowHtml(r) {
   const ed = state.editMode, ph = r.photos || [], sym = (r.symptoms || []).join(', '), key = t => t.replace(/[\s./]/g, '');
-  const link = (p, body) => `<a href="https://drive.google.com/file/d/${encodeURIComponent(p.id)}/view" target="_blank" rel="noopener">${body}</a>`;
   const memo = r.note && key(r.note) !== key(sym) ? `<div class="pcb-memo">${esc(r.note)}</div>` : '';   // 유형과 똑같은 메모는 되풀이하지 않음
-  const more = ph.slice(1).map((p, i) => ` · ${link(p, `사진 ${i + 2}`)}`).join('');
-  const todo = r.incomplete || (actionLeft(r.actions) && !r.restocked_at && r.status !== '수리완료' && r.status !== '폐기');
+  const m = lastMove(r), k = m.k, nh = isNoHist(r), end = k === 'ok' || k === 'scrap', fd = toDate(r.found_date);
+  const todo = r.incomplete || (!nh && !end && actionLeft(r.actions));
+  const date = nh ? `<span class="pcb-dt un">발생일 모름<small>입고 ${esc(String(r.moves[0].d || '').slice(5).replace('-', '/'))}</small></span>`
+    : `<span class="pcb-dt">${fd.getMonth() + 1}/${fd.getDate()} (${DAYS[fd.getDay()]})<small>발생</small></span>${end ? '' : `<span class="pcb-el">${Math.max(0, Math.round((toDate(ymd(new Date())) - fd) / 864e5))}일째</span>`}`;
   return `<div class="pcb-row ${P.sel.has(r.id) ? 'sel' : ''}"><input type="checkbox" class="pcb-ck" data-sel="${r.id}" aria-label="${esc(r.label)} 선택"${P.sel.has(r.id) ? ' checked' : ''}>
-    ${ph.length ? link(ph[0], `<img src="${thumb(ph[0].id)}" alt="불량 사진" loading="lazy">`) : '<div class="pcb-noph">사진 없음</div>'}
-    <div class="pcb-main"><span class="pcb-lab">${esc(r.label)}</span><b class="pcb-sym">${r.incomplete ? '불량 내용을 아직 안 적었어요' : esc(sym)}</b>${memo}
-      <div class="pcb-meta">${esc(r.cat)} · ${esc(r.part_sn || '-')} · ${esc(String(r.found_date).slice(5))} ${esc(r.reporter || '-')}${more}</div></div>
+    ${ph.length ? `<div class="pcb-phs${ph.length > 2 ? ' many' : ''}">${ph.map((p, i) => `<a href="https://drive.google.com/file/d/${encodeURIComponent(p.id)}/view" target="_blank" rel="noopener"><img src="${thumb(p.id)}" alt="불량 사진 ${i + 1}" loading="lazy"></a>`).join('')}</div>` : '<div class="pcb-noph">사진 없음</div>'}
+    <div class="pcb-main"><div>${date}</div><span class="pcb-lab">${esc(r.label)}</span><b class="pcb-sym">${r.incomplete ? '불량 내용을 아직 안 적었어요' : esc(sym)}</b>${memo}
+      <div class="pcb-meta">${esc(r.cat)} · ${esc(r.part_sn || '-')} · 등록 ${esc(r.reporter || '-')}</div></div>
     <div class="pcb-actc">${r.incomplete ? '' : actBox(r)}${r.lab_note ? `<div class="pcb-labn"><b>연구소</b> ${esc(r.lab_note)}</div>` : ''}</div>
-    <div class="pcb-end">${mvTag(r)}${ed ? `<div><select data-stid="${r.id}" aria-label="상태">${STATUSES.map(x => `<option${x === r.status ? ' selected' : ''}>${x}</option>`).join('')}</select><button class="btn ${todo ? 'btn-pr' : ''}" data-resume="${r.id}">${r.incomplete ? '내용 적기' : todo ? '조치 적기' : '수정'}</button></div>
-      <button class="pcb-lnk" data-open="${r.id}" aria-expanded="${P.open === r.id}">연구소 메모 · 삭제 ${P.open === r.id ? '▴' : '▾'}</button>` : tag(r)}</div>
+    <div class="pcb-end">${r.incomplete ? tag(r) : `<span class="pcb-loc ${{ ok: 'ok', scrap: 'ok', ng: 'ng', out: 'out', lab: 'out' }[k] || ''}">📍 ${MOVE_LOC[k]}</span>`}${ed ? `<div><button class="btn ${todo ? 'btn-pr' : ''}" data-resume="${r.id}">${r.incomplete ? '내용 적기' : todo ? '조치 적기' : '수정'}</button></div>
+      <button class="pcb-lnk" data-open="${r.id}" aria-expanded="${P.open === r.id}">연구소 메모 · 삭제 ${P.open === r.id ? '▴' : '▾'}</button>` : ''}</div>
+    ${r.incomplete ? '' : moveBox(r, ed)}
     ${ed && P.open === r.id ? `<div class="pcb-panel"><textarea rows="2" placeholder="연구소 원인 · 조치" data-labnote="${r.id}">${esc(r.lab_note || '')}</textarea><button class="btn" data-savelab="${r.id}">메모 저장</button><button class="btn" data-del="${r.id}">삭제</button></div>` : ''}</div>`;
 }
 
@@ -139,16 +156,17 @@ function renderFeed() {
   if (all) all.checked = rs.length > 0 && rs.every(r => P.sel.has(r.id));
   renderSelBar();
 }
-// 이관 칩 + 선택 막대 (딱지 인쇄 · 이관 완료)
+// 위치 칩 + 선택 막대 (딱지 인쇄 · 고른 건을 한꺼번에 다음 단계로)
 function renderSelBar() {
-  const n = k => P.rows.filter(r => !k || mvKind(r) === k).length;
+  const n = k => P.rows.filter(r => !k || lastMove(r).k === k).length;
   const chips = $('pcbMvChips');
-  if (chips) chips.innerHTML = [['', '전체'], ['no', '미이관'], ['yes', '이관 완료'], ['rs', '재입고']].map(([k, l]) => `<button class="chip ${P.fMv === k ? 'on' : ''}" data-fmv="${k}">${l} ${n(k)}</button>`).join('');
+  if (chips) chips.innerHTML = [['', '전체'], ...Object.entries(MOVE_LOC)].filter(([k]) => !k || n(k) || P.fMv === k).map(([k, l]) => `<button class="chip ${P.fMv === k ? 'on' : ''}" data-fmv="${k}">${l} ${n(k)}</button>`).join('');
   const bar = $('pcbSelBar'); if (!bar) return;
-  const c = P.sel.size;
-  bar.innerHTML = c ? `<b>선택 ${c}건</b><button class="btn btn-pr" data-print>🖨 딱지 인쇄</button><button class="btn" data-memo title="자재불출 창고이동 적요 칸에 붙여넣으면 줄마다 한 건씩 들어갑니다">📋 ERP 적요 복사</button><button class="btn pcb-mvbtn" data-move="1">📦 수리대기 창고 이관 완료</button><button class="btn pcb-rsbtn" data-restock="1" title="오늘 날짜로 재입고 기록 · 상태를 수리완료로">✅ 수리 완료 · 재입고</button>
-    <button class="btn" data-move="0">이관 취소</button><button class="btn" data-restock="0" title="재입고 기록을 지우고 상태를 수리중으로">재입고 취소</button><button class="btn pcb-clr" data-selclear>선택 해제</button>`
-    : '<span class="pcb-muted">왼쪽 체크로 골라서 딱지 인쇄 · 창고 이관 · 재입고 처리</span>';
+  const rs = P.rows.filter(r => P.sel.has(r.id)), nx = rs.map(r => (r.incomplete ? [] : MOVE_NEXT[lastMove(r).k]));
+  const common = rs.length ? nx[0].filter(([t]) => nx.every(a => a.some(x => x[0] === t))) : [];   // 고른 건 모두에 해당하는 다음 단계만
+  bar.innerHTML = rs.length ? `<b>선택 ${rs.length}건</b><button class="btn btn-pr" data-print>🖨 딱지 인쇄</button><button class="btn" data-memo title="자재불출 창고이동 적요 칸에 붙여넣으면 줄마다 한 건씩 들어갑니다">📋 ERP 적요 복사</button>
+    ${common.map(([t, l]) => `<button class="btn pcb-mvbtn" data-mvk="${t}" title="오늘 날짜로 기록">${l}</button>`).join('')}<button class="btn" data-mvundo="" title="고른 건의 마지막 이동 기록을 지웁니다">이동 취소</button><button class="btn pcb-clr" data-selclear>선택 해제</button>`
+    : `<span class="pcb-muted">왼쪽 체크로 골라서 딱지 인쇄 · 한꺼번에 이동 처리</span>${state.editMode ? '<button class="btn" data-nohist title="업체에서 수리 후 바로 온 보드 — 재입고 단계부터 기록">＋ 이력 없는 수리품 등록</button>' : ''}`;
 }
 
 // ERP 창고이동 적요 — 한 건 한 줄 「라벨 불량 (메모)」, 라벨 순. 자재불출 이동 화면 적요 칸에 붙이면 줄 수만큼 품목 줄이 생김
@@ -161,24 +179,37 @@ function copyErpMemo() {
   else toast('이 브라우저는 클립보드 복사를 지원하지 않아요', 'er');
 }
 
-// 선택 건 이관 완료(오늘 날짜) / 취소
-async function setMoved(on) {
+// 이동 기록 — 오늘 날짜로 한 칸 추가 / 마지막 칸 지움. 예전 칸(moved_at · restocked_at · status)도 같이 맞춤
+const lastVendor = () => { try { return localStorage.getItem('pcb_vendor') || '디엠하이텍'; } catch (e) { return '디엠하이텍'; } };
+const saveMoves = (id, moves) => updateRow(id, { moves, ...legacyOf(moves) });
+async function doMove(ids, k) {
   if (!requireEdit()) return;
-  const ids = [...P.sel];
-  const { data, error } = await sb().from('pcb_defects').update({ moved_at: on ? ymd(new Date()) : null }).in('id', ids).select();
-  if (error) return toast('저장 실패: ' + error.message + (/moved_at/.test(error.message) ? ' — 17번 SQL 실행 필요' : ''), 'er');
-  data.forEach(upsertRow);
-  toast(on ? `${data.length}건 수리대기 창고 이관 완료` : `${data.length}건 이관 취소`, 'ok');
+  let w = '';
+  if (k === 'out') {
+    w = prompt('보낼 외주업체 이름', lastVendor());
+    if (w === null) return;
+    w = w.trim(); try { localStorage.setItem('pcb_vendor', w); } catch (e) { /* 저장 막힌 브라우저면 매번 입력 */ }
+  }
+  const d = ymd(new Date()); let n = 0;
+  for (const id of ids) {
+    const r = P.rows.find(x => x.id === id);
+    if (!r || r.incomplete || !MOVE_NEXT[lastMove(r).k].some(x => x[0] === k)) continue;
+    if (!await saveMoves(id, [...movesOf(r), { k, d, ...(w ? { w } : {}) }])) break;
+    n++;
+  }
+  if (n) toast(`${n}건 ${MOVE_T[k]} 기록`, 'ok');
   P.sel.clear(); renderFeed();
 }
-
-// 선택 건 수리 완료 · 재입고(오늘 날짜, 상태 수리완료) / 취소(날짜 지움, 상태 수리중)
-async function setRestocked(on) {
+async function undoMove(ids) {
   if (!requireEdit()) return;
-  const { data, error } = await sb().from('pcb_defects').update({ restocked_at: on ? ymd(new Date()) : null, status: on ? '수리완료' : '수리중' }).in('id', [...P.sel]).select();
-  if (error) return toast('저장 실패: ' + error.message + (/restocked_at/.test(error.message) ? ' — 28번 SQL 실행 필요' : ''), 'er');
-  data.forEach(upsertRow);
-  toast(on ? `${data.length}건 수리 완료 · 재입고` : `${data.length}건 재입고 취소 (수리중)`, 'ok');
+  let n = 0;
+  for (const id of ids) {
+    const r = P.rows.find(x => x.id === id), mv = r ? movesOf(r) : [];
+    if (mv.length <= (r && isNoHist(r) ? 1 : 0)) continue;   // 이력 없는 수리품의 첫 입고 기록은 남김
+    if (!await saveMoves(id, mv.slice(0, -1))) break;
+    n++;
+  }
+  toast(n ? `${n}건 마지막 이동 취소` : '취소할 이동 기록이 없어요', n ? 'ok' : 'info');
   P.sel.clear(); renderFeed();
 }
 
@@ -195,7 +226,7 @@ function printLabels(rs) {
     <div class="r"><b>버전·S/N</b>${esc(r.part_sn || '-')}</div>${r.actions ? '' : noteRow(r)}
     <div class="r"><b>등록</b>${esc(r.found_date)} · ${esc(r.reporter || '-')}${r.actions ? ` · 이관 ${esc((r.moved_at || ymd(new Date())).slice(5))}</div>${noteRow(r)}` : '</div>'}</div>
     <div class="qr"><div class="q" data-u="${esc(base + '#pcb?q=' + encodeURIComponent(r.label))}"></div>사진·이력<br>PIXXGEN</div>
-    ${r.actions ? `<div class="ac"><b>${actionTitle(r.actions)}</b>${actHtml(r.actions)}</div></div>` : `<div class="wh">수리대기 창고 이관 ${esc(r.moved_at || ymd(new Date()))} · 연구소 확인 후 PIXXGEN에 원인 기록</div></div>`}`;
+    ${r.actions ? `<div class="ac"><b>${actionTitle(r.actions)}</b>${actHtml(r.actions)}</div></div>` : `<div class="wh">품질팀 이관 ${esc(r.moved_at || ymd(new Date()))} · 수리 · 확인 내용은 PIXXGEN에 기록</div></div>`}`;
   w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>PCB 불량 딱지 ${rs.length}장</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
 <style>@page{size:A4;margin:8mm 7mm}*{box-sizing:border-box}body{margin:0;font-family:"Malgun Gothic",sans-serif;color:#111}
@@ -214,14 +245,15 @@ function printLabels(rs) {
 
 async function updateRow(id, patch) {
   const { data, error } = await sb().from('pcb_defects').update(patch).eq('id', id).select().single();
-  if (error) { toast('저장 실패: ' + error.message, 'er'); return null; }
+  if (error) { toast('저장 실패: ' + error.message + (/moves/.test(error.message) ? ' — 30번 SQL 실행 필요' : ''), 'er'); return null; }
   upsertRow(data); return data;
 }
 
 // ═══ 통계 (주간 보고 메일과 분리) ═══
+const defects = () => P.rows.filter(r => !isNoHist(r));   // 이력 없이 들어온 수리품은 새 불량으로 세지 않음
 function findRepeats(lastWs, weeksNeed) {
   const g = {};
-  P.rows.forEach(r => (r.symptoms || []).forEach(s => (g[`${r.cat} · ${s}`] ??= []).push(r)));
+  defects().forEach(r => (r.symptoms || []).forEach(s => (g[`${r.cat} · ${s}`] ??= []).push(r)));
   return Object.entries(g).map(([text, rs]) => {
     const wks = new Set(rs.map(r => ymd(weekStart(toDate(r.found_date)))));
     let n = 0; for (const s = new Date(lastWs); wks.has(ymd(s)); s.setDate(s.getDate() - 7)) n++;
@@ -234,9 +266,9 @@ function renderStats(wrap) {
   const lastWs = new Date(thisWs); lastWs.setDate(lastWs.getDate() - 7);
   const inWeek = (r, s) => { const d = toDate(r.found_date); return d >= s && d < new Date(s.getTime() + 7 * 864e5); };
   const weeks = [];
-  for (let i = 7; i >= 0; i--) { const s = new Date(thisWs); s.setDate(s.getDate() - 7 * i); weeks.push({ label: `${s.getMonth() + 1}/${s.getDate()}주`, count: P.rows.filter(r => inWeek(r, s)).length }); }
-  const recent = P.rows.filter(r => toDate(r.found_date) >= new Date(thisWs.getTime() - 7 * 7 * 864e5));
-  const open = P.rows.filter(isOpenStatus), overdue = open.filter(r => (today - toDate(r.found_date)) / 864e5 >= (R.overdueDays || 7));
+  for (let i = 7; i >= 0; i--) { const s = new Date(thisWs); s.setDate(s.getDate() - 7 * i); weeks.push({ label: `${s.getMonth() + 1}/${s.getDate()}주`, count: defects().filter(r => inWeek(r, s)).length }); }
+  const recent = defects().filter(r => toDate(r.found_date) >= new Date(thisWs.getTime() - 7 * 7 * 864e5));
+  const open = defects().filter(isOpenStatus), overdue = open.filter(r => (today - toDate(r.found_date)) / 864e5 >= (R.overdueDays || 7));
   const repeats = findRepeats(thisWs, R.repeatWeeks || 3).concat(findRepeats(lastWs, R.repeatWeeks || 3)).filter((x, i, a) => a.findIndex(y => y.text === x.text) === i);
   const cnt = {}; recent.forEach(r => (r.symptoms || []).forEach(s => { const k = `${r.cat} · ${s}`; cnt[k] = (cnt[k] || 0) + 1; }));
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 8);
@@ -383,7 +415,7 @@ export async function openPcbGuide(opts = {}) {
   if (!requireEdit()) return;
   if (!P.ready) await loadAll();
   if (P.missing) { toast('PCB 불량 DB가 아직 준비되지 않았어요', 'er'); return; }
-  G = { cat: null, rec: null, part: '', by: lastBy() || P.set.people[0] || '', sym: [], act: {}, adding: false, note: '', photos: [], boards: opts.boards || null };
+  G = { cat: null, rec: null, part: '', by: lastBy() || P.set.people[0] || '', sym: [], act: {}, adding: false, nh: !!opts.nohist, nhD: ymd(new Date()), nhW: lastVendor(), nhT: '', note: '', photos: [], boards: opts.boards || null };
   if (opts.resume) {
     const r = P.rows.find(x => x.id === opts.resume);
     Object.assign(G, { rec: r, cat: r.cat, part: r.part_sn || '', by: r.reporter || G.by, sym: (r.symptoms || []).filter(x => x !== '기타'), act: { ...(r.actions || {}) }, note: r.note || '' });
@@ -407,6 +439,7 @@ function grab() {
   if ($('pgNote')) G.note = $('pgNote').value;
   if ($('pgPart')) G.part = $('pgPart').value.trim();
   if ($('pgBy')) G.by = $('pgBy').value;
+  if ($('pgNhD')) { G.nhD = $('pgNhD').value; G.nhW = $('pgNhW').value.trim(); }
   document.querySelectorAll('#pcbGuide [data-ai]').forEach(i => { G.act[i.dataset.ai] = i.value.trim(); });
 }
 
@@ -444,15 +477,23 @@ function actForm() {
   const a = G.act;
   const chip = (k, v, t) => `<button data-gact="${k}" data-v="${v}" class="${a[k] === v ? 'on' : ''}">${t}</button>`;
   const inp = (k, ph, cls = '', num = false) => `<input ${num ? 'type="number" min="0" step="any"' : 'maxlength="40"'} class="${cls}" data-ai="${k}" value="${esc(a[k] ?? '')}" placeholder="${ph}" aria-label="${ph}">`;
-  const did = k => `<div class="pg-chips">${chip(k, 'same', '했음 · 증상 동일')}${chip(k, 'no', '못 함')}${chip(k, 'na', '해당 없음')}</div>`;
+  const did = k => `<div class="pg-chips">${chip(k, 'same', '했음 · 증상 동일')}${k === 'sw' ? chip(k, 'fixed', '교체하니 양품') : ''}${chip(k, 'no', '못 함')}${chip(k, 'na', '해당 없음')}</div>`;
   return `<div class="pd-act"><h4>발송 전 조치</h4>
     <div class="row"><b>1. 마이컴 초기화 <small>메인보드 플래시메모리 초기화</small></b>${did('mc')}${a.mc === 'same' ? `<div class="pd-in">${inp('mcN', '1', '', true)}회</div>` : ''}</div>
     <div class="row"><b>2. 펌웨어 업로드 <small>초기화한 뒤 최신 버전으로</small></b>${did('fw')}${a.fw === 'same' ? `<div class="pd-in">${inp('fwV', '올린 버전 (선택)', 'w')}</div>` : ''}</div>
-    <div class="row"><b>3. 정상 보드로 교체해 확인</b>${did('sw')}${a.sw === 'same' ? `<div class="pd-in">${inp('swT', '무엇을 몇 번 (예: OLED 보드 2회)', 'w')}</div>` : ''}</div>
+    <div class="row"><b>3. 정상 보드로 교체해 확인</b>${did('sw')}${a.sw === 'same' || a.sw === 'fixed' ? `<div class="pd-in">${inp('swT', '무엇을 몇 번 (예: OLED 보드 2회)', 'w')}</div>` : ''}</div>
     <div class="row"><b>4. 전류값</b><div class="pg-chips">${chip('cur', 'done', '측정함')}${chip('cur', 'none', '값이 안 나옴')}${chip('cur', 'no', '못 잼')}</div>
       ${a.cur === 'done' || a.cur === 'none' ? `<div class="pd-in"><span>입력 전압</span>${inp('v', '전압', '', true)} V</div>` : ''}
-      ${a.cur === 'done' ? `<div class="pd-in"><span>전류</span>${inp('b1', '최소', '', true)} ~ ${inp('b2', '최대', '', true)} A</div><div class="pcb-note">값이 흔들리면 가장 낮은 값과 높은 값을 적으세요.</div>` : ''}</div>
+      ${a.cur === 'done' ? `<div class="pd-in"><span>전류</span>${inp('b1', '최소', '', true)} ~ ${inp('b2', '최대', '', true)} mA</div><div class="pcb-note">값이 흔들리면 가장 낮은 값과 높은 값을 적으세요.</div>` : ''}</div>
     ${actionNo(a) ? `<div class="pd-in">${inp('why', '못 한 이유', 'w')}</div>` : ''}</div>`;
+}
+// 이력 없는 수리품 — 조치 칸 대신 입고일 · 업체 · 테스트 결과만
+function nhForm() {
+  const s = G, chip = (v, t) => `<button data-gnh="${v}" class="${s.nhT === v ? 'on' : ''}">${t}</button>`;
+  return `<div class="pd-act"><h4>입고 · 테스트</h4>
+    <div class="pd-2"><div><label class="pd-l" for="pgNhD">입고일</label><input type="date" id="pgNhD" value="${esc(s.nhD)}" max="${ymd(new Date())}"></div>
+      <div><label class="pd-l" for="pgNhW">수리한 업체</label><input id="pgNhW" value="${esc(s.nhW)}" maxlength="30"></div></div>
+    <label class="pd-l">테스트 결과</label><div class="pg-chips">${chip('ok', '정상')}${chip('ng', '증상 동일')}${chip('wait', '아직 안 함')}</div></div>`;
 }
 
 function renderGuide() {
@@ -467,7 +508,7 @@ function renderGuide() {
     return;
   }
   if (!s.cat) {   // 구분 고르기 (생산관리대장 우클릭으로 들어온 경우)
-    box.innerHTML = `<div class="pd-head"><small>PCB 불량 등록</small><div class="pd-q">무엇이 불량인가요?</div><div class="pd-tip">고른 뒤 불량 내용을 적고 「등록」을 누르면 라벨 번호가 나옵니다</div></div>
+    box.innerHTML = `<div class="pd-head"><small>${s.nh ? '이력 없는 수리품 등록' : 'PCB 불량 등록'}</small><div class="pd-q">${s.nh ? '어떤 보드인가요?' : '무엇이 불량인가요?'}</div><div class="pd-tip">고른 뒤 불량 내용을 적고 「등록」을 누르면 라벨 번호가 나옵니다</div></div>
       <div class="pd-body"><div class="pd-cats">${P.set.cats.map((c, i) => `<button data-gcat="${i}">${esc(c.name)}</button>`).join('')}</div>
         ${s.boards ? '<div class="pcb-note">생산관리대장의 버전·S/N을 가져옵니다</div>' : ''}</div>
       <div class="pd-foot"><button class="btn" data-g="close">취소</button></div>`;
@@ -477,15 +518,16 @@ function renderGuide() {
   const old = s.rec?.photos || [], canPhoto = P.set.drive?.url && P.token;
   const head = s.rec
     ? `<div class="pd-head"><small>${esc(s.rec.cat)} · 라벨 번호</small><div class="pd-num">${esc(s.rec.label)}</div></div>`
+    : s.nh ? '<div class="pd-head"><small>이력 없는 수리품 등록</small><div class="pd-q">업체에서 바로 온 보드</div><div class="pd-tip">등록하면 라벨 번호가 나옵니다 · 재입고 단계부터 기록되고 새 불량 건수에는 안 들어갑니다</div></div>'
     : `<div class="pd-head"><small>PCB 불량 등록</small><div class="pd-q">불량 내용을 적고 「등록」</div><div class="pd-tip">등록을 누르면 라벨 번호가 나옵니다 · 취소하면 아무것도 안 남아요</div></div>`;
   box.innerHTML = `${head}
     <div class="pd-body">
       ${s.rec ? '' : `<label class="pd-l">구분 (잘못 골랐으면 바꾸세요)</label>
         <div class="pd-seg">${P.set.cats.map((c, i) => `<button data-gcat="${i}" class="${c.name === s.cat ? 'on' : ''}" ${s.busy ? 'disabled' : ''}>${esc(c.name)}</button>`).join('')}</div>`}
-      <label class="pd-l">어떤 불량인가요? (여러 개)</label>
+      <label class="pd-l">${s.nh ? '어떤 불량으로 수리한 보드인가요?' : '어떤 불량인가요? (여러 개)'}</label>
       ${typeHtml(cat)}
       <textarea id="pgNote" rows="2" placeholder="내용 메모 (선택)">${esc(s.note)}</textarea>
-      ${actForm()}
+      ${s.nh ? nhForm() : actForm()}
       <div class="pd-2"><div><label class="pd-l">${s.cat === '듀얼배터리보드' ? '보드 버전' : '버전 · S/N'} (선택)</label><input id="pgPart" value="${esc(s.part)}" placeholder="${PART_PH[s.cat] || '버전 / S/N'}"></div>
         <div><label class="pd-l">등록자</label><select id="pgBy">${P.set.people.map(p => `<option ${p === s.by ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div></div>
       <label class="pd-l">사진 (선택)</label>
@@ -523,10 +565,11 @@ async function uploadPhoto(label, n, dataUrl) {
 
 async function save() {
   const s = G; grab();
-  const isNew = !s.rec, left = actionLeft(s.act);
+  const isNew = !s.rec, left = actionLeft(s.act) || (s.act.cur === 'done' && !s.act.v ? 1 : 0);   // 새 등록은 전압도 필수, 옛 건은 전류만 있어도 됨
   if (isNew && !s.sym.length) return showErr('불량 유형을 골라주세요 — 없으면 「＋ 없는 유형 직접 추가」');
   if (!s.sym.length && !s.note.trim()) return showErr('불량 내용을 하나 고르거나 적어주세요');
-  if (isNew && left) return showErr(`발송 전 조치가 ${left}개 남았어요 — 못 했으면 「못 함」을 고르세요 (측정함이면 전압 · 전류값까지)`);
+  if (s.nh && (!s.nhD || !s.nhT)) return showErr('입고일과 테스트 결과를 골라주세요');
+  if (isNew && !s.nh && left) return showErr(`발송 전 조치가 ${left}개 남았어요 — 못 했으면 「못 함」을 고르세요 (측정함이면 전압 · 전류값까지)`);
   if (isNew) {   // 여기서 처음으로 번호 발급
     try { localStorage.setItem('pcb_by', s.by); } catch (e) { /* 저장 막힌 브라우저면 매번 선택 */ }
     s.busy = '번호 발급 중…'; renderGuide();
@@ -543,6 +586,10 @@ async function save() {
   s.busy = '저장 중…'; renderGuide();
   const patch = { symptoms: s.sym.length ? s.sym : ['기타'], note: s.note.trim() || null, photos, part_sn: s.part || null, incomplete: false };
   if (s.rec.actions || Object.values(s.act).some(Boolean)) patch.actions = s.act;
+  if (s.nh && !s.rec.moves) {   // 재입고부터 시작하는 이력
+    const moves = [{ k: 'in', d: s.nhD, w: s.nhW, nh: true }, ...(s.nhT === 'wait' ? [] : [{ k: s.nhT, d: ymd(new Date()) }])];
+    Object.assign(patch, { moves, ...legacyOf(moves) });
+  }
   if (s.by && s.by !== s.rec.reporter) patch.reporter = s.by;
   const rec = await updateRow(s.rec.id, patch);
   s.busy = false;
@@ -571,13 +618,14 @@ export async function initPCB() {
 
   v.addEventListener('click', async e => {
     if (e.target.classList.contains('pcb-ck')) return;   // 체크박스는 change에서 — 행 펼치기로 새지 않게
-    const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-memo],[data-move],[data-restock],[data-selclear],[data-open],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
+    const t = e.target.closest('[data-sub],[data-fcat],[data-fmv],[data-print],[data-memo],[data-mvk],[data-mvundo],[data-nohist],[data-selclear],[data-open],[data-savelab],[data-resume],[data-del],[data-goto],[data-set],[data-rm],[data-addperson],[data-addcat],[data-save]');
     if (!t) return;
     const d = t.dataset;
     if (d.fmv !== undefined) { P.fMv = d.fmv; return renderFeed(); }
     if (d.print !== undefined) { const rs = P.rows.filter(r => P.sel.has(r.id)); return rs.length && printLabels(rs); }
-    if (d.move !== undefined) return setMoved(d.move === '1');
-    if (d.restock !== undefined) return setRestocked(d.restock === '1');
+    if (d.mvk) return doMove(d.mvid ? [+d.mvid] : [...P.sel], d.mvk);
+    if (d.mvundo !== undefined) return undoMove(d.mvundo ? [+d.mvundo] : [...P.sel]);
+    if (d.nohist !== undefined) return openPcbGuide({ nohist: true });
     if (d.memo !== undefined) return copyErpMemo();
     if (d.selclear !== undefined) { P.sel.clear(); return renderFeed(); }
     if (d.sub) { P.sub = d.sub; P.draft = null; return renderPCB(); }
@@ -606,7 +654,6 @@ export async function initPCB() {
   });
   v.addEventListener('change', async e => {
     const t = e.target;
-    if (t.dataset.stid) { if (requireEdit()) await updateRow(+t.dataset.stid, { status: t.value }); return renderFeed(); }   // 실패하면 원래 상태로 다시 그려짐
     if (t.dataset.sel) { t.checked ? P.sel.add(+t.dataset.sel) : P.sel.delete(+t.dataset.sel); return renderFeed(); }
     if (t.dataset.selall !== undefined) { search().slice(0, 300).forEach(r => (t.checked ? P.sel.add(r.id) : P.sel.delete(r.id))); return renderFeed(); }
     if (!P.draft || !t.dataset.path) return;
@@ -628,7 +675,8 @@ export async function initPCB() {
   const box = $('pcbGuide');
   box.addEventListener('click', e => {
     if (!G) return;
-    const t = e.target.closest('[data-g],[data-gcat],[data-gq],[data-gact]'); if (!t || G.busy) return;
+    const t = e.target.closest('[data-g],[data-gcat],[data-gq],[data-gact],[data-gnh]'); if (!t || G.busy) return;
+    if (t.dataset.gnh) { grab(); G.nhT = t.dataset.gnh; return renderGuide(); }
     if (t.dataset.gact) { grab(); const k = t.dataset.gact, v = t.dataset.v; G.act[k] = G.act[k] === v ? '' : v; return renderGuide(); }
     if (t.dataset.g === 'typenew' || t.dataset.g === 'typeno') { grab(); G.adding = t.dataset.g === 'typenew'; renderGuide(); $('pgNewType')?.focus(); return; }
     if (t.dataset.g === 'typeok') return addType();

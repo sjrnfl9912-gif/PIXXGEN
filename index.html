@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/kpi.css?v=20261105a">
   <link rel="stylesheet" href="css/editmode.css?v=20261209a">
   <link rel="stylesheet" href="css/responsive.css">
-  <link rel="stylesheet" href="css/pcb.css?v=20261216b">
+  <link rel="stylesheet" href="css/pcb.css?v=20261221a">
 
   <!-- External Libraries -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -577,11 +577,24 @@
           <!-- ▼ 새 항목은 이 아래에 추가 -->
 
           <div class="cl-entry">
+            <div class="cl-date">2026-12-21</div>
+            <ul class="cl-list">
+              <li><b>🔧 PCB 불량: 전류값 단위를 mA로</b> — 조치 4번 전류값을 mA로 적습니다(예: 20 V 입력 · 180~390 mA). 전에 A로 적은 값은 mA로 바꿔 두었습니다.</li>
+              <li><b>🚚 PCB 불량: 이동 단계</b> — 건마다 아래에 「발생 · 조립 → 품질팀 → 외주업체 → 재입고 → 테스트 → 완료」 단계 줄과 날짜순 이력이 나옵니다. 「다음」 버튼을 누르면 오늘 날짜로 기록되고, 테스트가 「증상 동일」이면 외주업체 재발송 · 연구소 · 폐기 중에서 고릅니다. 연구소는 보낸 건에만 나옵니다. 잘못 눌렀으면 「이동 취소」. 예전의 상태 고르기와 「수리대기 이관 · 재입고」 버튼은 이 단계로 합쳤습니다.</li>
+              <li><b>📅 PCB 불량: 발생일을 크게</b> — 건마다 맨 위에 발생일과 요일, 며칠째인지가 나옵니다.</li>
+              <li><b>📦 PCB 불량: 이력 없는 수리품 등록</b> — 업체에서 수리 후 바로 온 보드는 목록 위 「＋ 이력 없는 수리품 등록」으로 입고일 · 업체 · 테스트 결과만 적어 등록합니다. 새 불량 건수에는 들어가지 않습니다.</li>
+              <li><b>🖼 PCB 불량: 사진 여러 장</b> — 사진을 여러 장 올린 건은 목록에 모두 나란히 보입니다.</li>
+            </ul>
+          </div>
+
+
+          <div class="cl-entry">
             <div class="cl-date">2026-12-16</div>
             <ul class="cl-list">
               <li><b>🔧 PCB 불량: 발송 전 조치 칸</b> — 등록할 때 마이컴 초기화 · 펌웨어 업로드 · 정상 보드 교체 · 전류값(입력 전압, 최소~최대 A)을 같이 적습니다. 네 가지를 모두 골라야 등록되고, 못 한 것은 「못 함」과 이유를 적으면 됩니다. 적은 내용은 딱지 · 상세 화면 · 주간보고 메일에 그대로 나옵니다. 전에 등록한 건은 「내용·사진 수정」에서 채울 수 있습니다.</li>
               <li><b>🏷 PCB 불량: 불량 유형 늘림</b> — 영상 불량 · 다크값 불량 · OLED 화면 출력 불량 등을 추가하고 종류별로 묶었습니다. 없는 유형은 등록 창의 「＋ 없는 유형 직접 추가」로 바로 넣을 수 있습니다.</li>
               <li><b>📋 PCB 불량: 목록에서 한눈에</b> — 펼치지 않아도 사진 · 메모 · 조치 4가지 · 연구소 메모가 한 줄에 다 보입니다. 노란 칸은 아직 안 적은 조치, 빨간 칸은 못 한 조치입니다. 상태는 목록에서 바로 바꾸고, 사진을 누르면 새 창에 크게 열립니다. 연구소 메모 쓰기와 삭제는 오른쪽 「연구소 메모 · 삭제」를 누르면 나옵니다.</li>
+              <li><b>🔧 PCB 불량: 「교체하니 양품」</b> — 정상 보드로 바꿨을 때 제품이 양품이 되면 조치 3번에서 「교체하니 양품」을 고릅니다.</li>
             </ul>
           </div>
 
@@ -894,6 +907,6 @@
   <button class="fab-bottom" id="fabBottom" title="맨 아래로">⬇</button>
 
   <!-- Scripts -->
-  <script type="module" src="js/main.js?v=20261216b"></script>
+  <script type="module" src="js/main.js?v=20261221a"></script>
 </body>
 </html>

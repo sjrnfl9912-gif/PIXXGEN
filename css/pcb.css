@@ -176,10 +176,6 @@ body.edit-mode .pcb-strip { display: flex; }
 .pcb-selbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; font-size: 12px; }
 .pcb-mvbtn { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }
 .pcb-clr { background: none; border-color: transparent; color: var(--ts); }
-.pcb-mv { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #e0f2fe; color: #075985; font-weight: 600; white-space: nowrap; }
-.pcb-mv.no { background: #f1f5f9; color: #94a3b8; font-weight: 400; }
-.pcb-mv.restock { background: #dcfce7; color: #166534; }
-.pcb-rsbtn { background: #16a34a; border-color: #16a34a; color: #fff; }
 
 /* 발송 전 조치 · 불량 유형 묶음 */
 .pd-tg { margin-bottom: 9px; }
@@ -199,7 +195,7 @@ body.edit-mode .pcb-strip { display: flex; }
 /* 목록 — 한 건 한 줄, 펼치지 않아도 다 보이게 */
 .pcb-lhd { display: flex; align-items: center; gap: 14px; padding: 7px 14px; font-size: 12px; color: var(--ts); border-bottom: 1px solid #e6e9f0; cursor: pointer; }
 .pcb-wk { background: var(--ra); font-size: 11px; font-weight: 600; color: var(--ts); padding: 5px 14px; border-bottom: 1px solid #e6e9f0; }
-.pcb-row { display: grid; grid-template-columns: 18px 84px minmax(200px, 1fr) minmax(400px, 1.25fr) 176px; gap: 8px 14px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #e6e9f0; font-size: 12px; }
+.pcb-row { display: grid; grid-template-columns: 18px auto minmax(200px, 1fr) minmax(400px, 1.25fr) 176px; gap: 8px 14px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #e6e9f0; font-size: 12px; }
 .pcb-row:hover { background: #fafbfe; }
 .pcb-row.sel { background: var(--pl); }
 .pcb-row img, .pcb-noph { width: 84px; height: 68px; object-fit: cover; border-radius: 5px; display: block; }
@@ -225,11 +221,51 @@ body.edit-mode .pcb-strip { display: flex; }
 .pcb-panel { grid-column: 2 / -1; display: flex; gap: 6px; align-items: flex-start; }
 #v-pcb .pcb-panel textarea { flex: 1; width: auto; }
 @media (max-width: 1000px) {
-  .pcb-row { grid-template-columns: 18px 84px minmax(0, 1fr); }
+  .pcb-row { grid-template-columns: 18px auto minmax(0, 1fr); }
   .pcb-actc, .pcb-end { grid-column: 2 / -1; }
 }
 @media (max-width: 560px) {
   .pcb-row { gap: 8px 10px; padding: 10px; }
-  .pcb-actc, .pcb-end, .pcb-panel { grid-column: 1 / -1; }
+  .pcb-actc, .pcb-end, .pcb-panel, .pcb-main { grid-column: 1 / -1; }
   .pcb-a4 { grid-template-columns: 1fr 1fr; }
+}
+
+/* 사진 여러 장 — 나란히, 많으면 다음 줄로 */
+.pcb-phs { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; max-width: 172px; }
+.pcb-phs.many img { width: 54px; height: 44px; }   /* 3장부터는 작게 — 한 줄에 3장 */
+.pcb-noph { width: 84px; }
+/* 발생일 · 위치 · 이동 단계 줄 */
+.pcb-dt { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 700; background: #1b2537; color: #fff; border-radius: 5px; padding: 2px 8px; margin-bottom: 3px; }
+.pcb-dt small { font-weight: 400; font-size: 11px; opacity: .8; }
+.pcb-dt.un { background: #fff; color: #92400e; border: 1px dashed #d97706; }
+.pcb-el { font-size: 11px; color: #b45309; font-weight: 600; margin-left: 6px; }
+.pcb-loc { display: inline-block; font-weight: 700; font-size: 12px; padding: 3px 9px; border-radius: 12px; background: #e0e7ff; color: #1e3a8a; }
+.pcb-loc.ng { background: #fee2e2; color: #b91c1c; } .pcb-loc.ok { background: #dcfce7; color: #166534; } .pcb-loc.out { background: #fef3c7; color: #92400e; }
+.pcb-mvrow { grid-column: 2 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 18px; align-items: center; border-top: 1px dashed #d8dce6; padding-top: 9px; }
+.pcb-next { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.pcb-next small { color: var(--ts); }
+.pcb-trail { grid-column: 1 / -1; line-height: 1.9; }
+.pcb-trail span { white-space: nowrap; } .pcb-trail b { font-weight: 600; } .pcb-trail em { font-style: normal; color: var(--ts); margin-right: 4px; }
+.pcb-trail .ar { color: #9aa3b2; margin: 0 6px; } .pcb-trail .r { color: #b91c1c; }
+.pcb-steps { display: flex; align-items: flex-start; }
+.pcb-steps > div { flex: 1; min-width: 0; text-align: center; position: relative; font-size: 11.5px; color: #9aa3b2; }
+.pcb-steps > div::before { content: ''; position: absolute; top: 8px; left: -50%; width: 100%; border-top: 2px solid #d8dce6; }
+.pcb-steps > div:first-child::before { display: none; }
+.pcb-steps i { position: relative; display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid #d8dce6; margin: 0 auto 4px; font-style: normal; font-size: 11px; line-height: 14px; color: #fff; }
+.pcb-steps small { display: block; font-size: 11px; font-weight: 400; color: var(--ts); overflow-wrap: anywhere; }
+.pcb-steps > .done { color: var(--tx); } .pcb-steps > .done i { background: #3b6de0; border-color: #3b6de0; } .pcb-steps > .done::before { border-color: #3b6de0; }
+.pcb-steps > .cur { color: #1d4ed8; font-weight: 700; } .pcb-steps > .cur i { box-shadow: 0 0 0 4px #3b6de033; }
+.pcb-steps > .ng { color: #b91c1c; font-weight: 700; } .pcb-steps > .ng i { background: #dc2626; border-color: #dc2626; box-shadow: 0 0 0 4px #dc262633; }
+.pcb-steps > .ok { color: #166534; font-weight: 700; } .pcb-steps > .ok i { background: #16a34a; border-color: #16a34a; }
+.pcb-steps > .x { color: #b7bdc9; } .pcb-steps > .x i { border-style: dashed; } .pcb-steps > .x::before, .pcb-steps > .x + div::before { border-top-style: dashed; border-color: #d8dce6; }
+/* 위 이동 단계 규칙보다 뒤에 있어야 먹음 */
+@media (max-width: 1000px) {
+  .pcb-mvrow { grid-template-columns: minmax(0, 1fr); }
+  .pcb-next { justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+  .pcb-mvrow { grid-column: 1 / -1; }
+  .pcb-phs { max-width: none; }
+  .pcb-steps > div { font-size: 10px; }
+  .pcb-steps small { font-size: 9.5px; }
 }
