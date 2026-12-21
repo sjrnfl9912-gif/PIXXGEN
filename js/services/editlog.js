@@ -31,6 +31,9 @@ const chg = l => (l.action === '수정'
   ? '<span class="el-f">' + esc(headOf(l.tbl, l.field)) + '</span> <span class="el-old">' + val(l.before_val) + '</span> → <b>' + val(l.after_val) + '</b>'
   : '<span class="el-bd ' + (l.action === '추가' ? 'add' : 'del') + '">줄 ' + esc(l.action) + '</span>');
 
+// 빈칸을 처음 채운 것은 바꾼 게 아니라 입력 — 서랍 · 칸 표시에서 뺌 (기록 자체는 edit_log에 남음)
+const shown = d => d.filter(l => l.action !== '수정' || (l.before_val != null && l.before_val !== ''));
+
 let list = [];            // 최근 7일, 최신순
 let byCell = new Map();   // 'tbl:row_id:field' → 최근 3일 기록(최신순)
 let loadErr = false;
@@ -61,7 +64,7 @@ export const ensureWho = async () => getWho() || askWho();
 // ── 읽기 ──
 function setList(d, quiet) {
   const sig = [...byCell.keys()].join();
-  list = d; byCell = new Map();
+  list = shown(d); byCell = new Map();
   const cut = Date.now() - MARK_MS;
   list.forEach(l => {
     if (l.action !== '수정' || new Date(l.at) < cut) return;
@@ -125,7 +128,7 @@ export async function openRowLog(tbl, id, label) {
   $('editLogDrawer')?.classList.add('show'); renderDrawer();
   const { data, error } = await getSupabase().from('edit_log').select(COLS).eq('tbl', tbl).eq('row_id', id).order('id', { ascending: false }).limit(300);
   if (!fRow || fRow.tbl !== tbl || String(fRow.id) !== String(id)) return;   // 그 사이 다른 줄을 열었음
-  loadErr = !!error; rowList = data || []; renderDrawer();
+  loadErr = !!error; rowList = shown(data || []); renderDrawer();
 }
 
 // ── 칸 위 말풍선 ──

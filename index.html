@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/kpi.css?v=20261105a">
   <link rel="stylesheet" href="css/editmode.css?v=20261209a">
   <link rel="stylesheet" href="css/responsive.css">
-  <link rel="stylesheet" href="css/pcb.css?v=20261221b">
+  <link rel="stylesheet" href="css/pcb.css?v=20261221c">
 
   <!-- External Libraries -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -580,6 +580,7 @@
             <div class="cl-date">2026-12-21</div>
             <ul class="cl-list">
               <li><b>🔧 PCB 불량: 전류값 단위를 mA로</b> — 조치 4번 전류값을 mA로 적습니다(예: 20 V 입력 · 180~390 mA). 전에 A로 적은 값은 mA로 바꿔 두었습니다.</li>
+              <li><b>🕘 변경 기록: 빈칸 채운 것은 숨김</b> — 빈칸에 처음 값을 넣은 것은 변경 기록 서랍과 칸의 주황 표시에 나오지 않습니다. 있던 값을 바꾼 것과 줄 추가 · 삭제만 나옵니다.</li>
               <li><b>🔢 PCB 불량: 보드 버전 · S/N 칸 분리</b> — 한 칸이라 버전만 적는 경우가 있어 「보드 버전」과 「S/N」 칸을 나눴습니다. 새로 등록할 때 메인보드 · 듀얼배터리보드는 둘 다, CPU는 S/N을 적어야 등록됩니다.</li>
               <li><b>🚚 PCB 불량: 이동 단계</b> — 건마다 아래에 「발생 · 조립 → 품질팀 → 외주업체 → 재입고 → 테스트 → 완료」 단계 줄과 날짜순 이력이 나옵니다. 「다음」 버튼을 누르면 오늘 날짜로 기록되고, 테스트가 「증상 동일」이면 외주업체 재발송 · 연구소 · 폐기 중에서 고릅니다. 연구소는 보낸 건에만 나옵니다. 잘못 눌렀으면 「이동 취소」. 예전의 상태 고르기와 「수리대기 이관 · 재입고」 버튼은 이 단계로 합쳤습니다.</li>
               <li><b>📅 PCB 불량: 발생일을 크게</b> — 건마다 맨 위에 발생일과 요일, 며칠째인지가 나옵니다.</li>
@@ -908,6 +909,6 @@
   <button class="fab-bottom" id="fabBottom" title="맨 아래로">⬇</button>
 
   <!-- Scripts -->
-  <script type="module" src="js/main.js?v=20261221b"></script>
+  <script type="module" src="js/main.js?v=20261221c"></script>
 </body>
 </html>
