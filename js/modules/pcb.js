@@ -382,7 +382,7 @@ function renderMail(wrap) {
 }
 function schedHtml(list, R) {
   return `<ul class="pcb-sched">${list.map(x => x.send
-    ? `<li><span>${dstr(x.send)} ${esc(R.time)}</span>${ymd(x.send) !== ymd(x.planned) ? `<span class="mv">${dstr(x.planned)} 공휴일 → 미룸</span>` : ''}</li>`
+    ? `<li><span>${dstr(x.send)} ${esc(R.time)}</span>${ymd(x.send) !== ymd(x.planned) ? `<span class="mv">${dstr(x.planned)} 공휴일 → ${x.send < x.planned ? '앞당김' : '미룸'}</span>` : ''}</li>`
     : `<li class="sk"><span>${dstr(x.planned)}</span><span>공휴일 건너뜀</span></li>`).join('')}</ul>`;
 }
 
@@ -420,7 +420,7 @@ function renderSet(wrap) {
     <span class="lb">보고 범위</span>${choice('report.period', [['this', '이번 주 (월요일 ~ 발송일)'], ['last', '지난주 (월 ~ 금)']])}
     <div class="pcb-note">금요일 발송이면 '이번 주', 월요일 발송이면 '지난주'가 맞습니다.</div>
     <span class="lb">불량 사진</span>${choice('report.photo', [['thumb', '본문에 작은 사진 (추천)'], ['link', '사진 보기 링크만'], ['attach', '첨부파일로']])}
-    <span class="lb">발송일이 공휴일(빨간날)이면</span>${choice('report.holidayMode', [['skip', '그 주는 보내지 않기'], ['next', '다음 근무일에 보내기']])}
+    <span class="lb">발송일이 공휴일(빨간날)이면</span>${choice('report.holidayMode', [['prev', '전 근무일에 보내기'], ['skip', '그 주는 보내지 않기'], ['next', '다음 근무일에 보내기']])}
     <span class="lb">회사 휴무일 (공휴일 말고 추가로 쉬는 날)</span>${tags('report.holidays', 'YYYY-MM-DD 입력 후 Enter')}
     <div class="pcb-note">공휴일·대체공휴일·선거일은 구글 '대한민국의 휴일' 캘린더에서 자동으로 반영됩니다${P.set.holidays_auto?.fetched_at ? ` (마지막 확인 ${esc(P.set.holidays_auto.fetched_at.slice(0, 10))})` : ' (발송 PC가 처음 실행되면 채워짐)'}. 주말은 자동 제외.</div>
     <span class="lb">앞으로 발송 일정</span>${schedHtml(nextSends(R, tmr, 8), R)}`)}

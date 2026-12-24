@@ -18,7 +18,7 @@ export function weekLabel(from) {
 
 export const isOff = (d, s) => d.getDay() === 0 || d.getDay() === 6 || (s.holidays || []).includes(ymd(d));
 
-// 앞으로의 발송 일정. 주말·공휴일이면 다음 근무일(next) 또는 건너뜀(skip → send=null)
+// 앞으로의 발송 일정. 주말·공휴일이면 전 근무일(prev) · 다음 근무일(next) 또는 건너뜀(skip → send=null)
 export function nextSends(s, from, n = 10) {
   const out = [], d = new Date(from); d.setHours(0, 0, 0, 0);
   while (d.getDay() !== DAYS.indexOf(s.day)) d.setDate(d.getDate() + 1);
@@ -26,7 +26,7 @@ export function nextSends(s, from, n = 10) {
     const send = new Date(d);
     if (isOff(send, s)) {
       if (s.holidayMode === 'skip') { out.push({ planned: new Date(d), send: null }); continue; }
-      while (isOff(send, s)) send.setDate(send.getDate() + 1);
+      while (isOff(send, s)) send.setDate(send.getDate() + (s.holidayMode === 'prev' ? -1 : 1));
     }
     out.push({ planned: new Date(d), send });
   }
