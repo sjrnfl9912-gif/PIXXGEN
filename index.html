@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/kpi.css?v=20261105a">
   <link rel="stylesheet" href="css/editmode.css?v=20261209a">
   <link rel="stylesheet" href="css/responsive.css">
-  <link rel="stylesheet" href="css/pcb.css?v=20261230b">
+  <link rel="stylesheet" href="css/pcb.css?v=20261230c">
 
   <!-- External Libraries -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -579,7 +579,7 @@
           <div class="cl-entry">
             <div class="cl-date">2026-12-30</div>
             <ul class="cl-list">
-              <li><b>☑ TFT 입고대장 반조립 체크 자동화</b> — 생산관리대장에 올라간 TFT는 매일 16:45에 TFT 자재관리 대장(2026년 이후 시트)의 그 줄에 「반조립상태 V」와 반조립 일자가 자동으로 적히고, 앞 단계 표시(C/R 보관 등)는 지워집니다. 누가 대장을 열어 두었으면 그 파일은 건너뛰고 다음 날 다시 합니다. 결과는 📋 실행 기록에 「TFT 대장 반조립 체크」로 남습니다.</li>
+              <li><b>☑ TFT 입고대장 반조립 체크 자동화</b> — 생산관리대장에 올라간 TFT는 매일 16:45에 TFT 자재관리 대장(연도 시트 전부)의 그 줄에 「반조립상태 V」와 반조립 일자가 자동으로 적히고, 앞 단계 표시(C/R 보관 등)는 지워집니다. 누가 대장을 열어 두었으면 그 파일은 건너뛰고 다음 날 다시 합니다. 결과는 📋 실행 기록에 「TFT 대장 반조립 체크」로 남습니다. 조립 툴(1.6.32)에서는 부품을 저장하는 순간 바로 체크되고, 탭 줄 「대장」 칸에서 못 쓴 줄을 다시 시도하거나 안 된 것을 한꺼번에 체크할 수 있습니다.</li>
               <li><b>📅 2027년 준비: 출하 대장</b> — 2027년부터 새 파일(<code>2027년 출하이력\2027년 통합 출하 이력.xlsx</code>)이 생기면 2026년 출하분과 함께 이 화면에 보입니다. 「엑셀 원본 경로 복사」와 도움말의 대장 경로는 그 해 파일을 가리킵니다. 자동백업 · 통합취합본 위치는 그대로입니다.</li>
             </ul>
           </div>
@@ -928,6 +928,6 @@
   <button class="fab-bottom" id="fabBottom" title="맨 아래로">⬇</button>
 
   <!-- Scripts -->
-  <script type="module" src="js/main.js?v=20261230b"></script>
+  <script type="module" src="js/main.js?v=20261230c"></script>
 </body>
 </html>
