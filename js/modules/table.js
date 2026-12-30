@@ -13,6 +13,8 @@ import { mountRows } from './lazy.js';
 import { requireEdit } from '../services/editmode.js';
 import { applyColView, hasColSort, colViewKey, headMark } from './colview.js';
 import { getAudit, hasProblem, auditCount, logFixes, renderAuditQueue, isAuditQueueOpen, FLABEL } from './audit-ui.js';
+// 출하 대장 엑셀은 해마다 새 폴더 · 새 파일
+const shipXlsx = () => { const y = new Date().getFullYear(); return `\\\\SERVER03\\Fab_Sync\\1. 재고\\${y}년 출하이력\\${y}년 통합 출하 이력.xlsx`; };
 
 function colL(n) { let s = ''; while (n >= 0) { s = String.fromCharCode(65 + (n % 26)) + s; n = Math.floor(n / 26) - 1; } return s; }
 function esc(v) { if (v == null) return ''; return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -561,9 +563,9 @@ export function initMergeEditClicks() {
   document.getElementById('unitSave')?.addEventListener('click', saveUnitEditModal);
   // 엑셀 원본 경로 복사
   document.getElementById('unitShipExcelCopy')?.addEventListener('click', () => {
-    const path = '\\\\SERVER03\\Fab_Sync\\1. 재고\\2026년 출하이력\\2026년 통합 출하 이력.xlsx';
-    copyCellText(path);
+    copyCellText(shipXlsx());
   });
+  document.querySelectorAll('[data-path$="통합 출하 이력.xlsx"]').forEach(b => { b.dataset.path = shipXlsx(); if (b.previousElementSibling) b.previousElementSibling.textContent = shipXlsx(); });   // 도움말의 경로도 올해 것으로
   document.getElementById('unitBg')?.addEventListener('click', e => {
     if (e.target.id === 'unitBg') closeUnitEditModal();
   });
