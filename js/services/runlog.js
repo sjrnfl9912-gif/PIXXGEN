@@ -8,6 +8,7 @@ import { toast } from './ui.js';
 const JOBS = [
   { key: 'upload', label: '16:30 엑셀 업로드', due: '16:35' },
   { key: 'tft-sync', label: '16:40 TFT 매칭', due: '16:50' },
+  { key: 'tft-mark', label: '16:45 TFT 대장 반조립 체크', due: '16:55' },
   { key: 'rma-sync', label: '16:50 대장 동기화 (RMA·TFT 입고)', due: '17:00' },
   { key: 'backup', label: '17:00 서버 백업', due: '17:10' },
   { key: 'ai-check', label: '17:15 AI 점검', due: '17:25', ai: true },
